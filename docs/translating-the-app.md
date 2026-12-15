@@ -54,6 +54,28 @@ key has gone stale or a placeholder is missing, and names the line.
 Re-running the export after new strings land keeps everything already translated and
 leaves only the new rows empty, so this is safe to do as often as you like.
 
+## Purgi in Perso-Arabic: the spellings we are using
+
+Balti and Purgi have sounds the Urdu alphabet does not carry, and there is no standard
+anyone can point to. These are the conventions the translator corrected into the sheet on
+2026-12-15, written down so the same word is not spelled three ways across 690 strings.
+They are observations from six corrections, not a grammar — correct them freely and this
+list changes with them.
+
+| | |
+|---|---|
+| Gemination takes a shadda | `اُجّو`, not `اُججو` |
+| The *ts / tsh* sound is **ژ** | `ژھرچِک` for *tserchik*, not `تسیر…` |
+| Final *-t* is **ت**, not **ٹ** | `ڈِگسیت` for *dig set* |
+| Words spoken as one are written as one | `ڈِگسیت`, `پوبا` for *po ba* |
+| The negation is **مید** | `… اِجازت مید`, not `مَت` |
+| Short *ya-* stays short | `یرَنگ`, not `یارَنگ` |
+| Short *i* in a closed syllable takes **ي** | `پھينگ` for *phing* |
+
+**A correction to the Perso-Arabic often means the Latin is wrong too.** *Yinit rangyul*
+turned out to be *Yinti rangyul*; the Arabic column is where it showed. Fix both when that
+happens — the Latin is what renders on the phone today.
+
 ## Save it as UTF-8
 
 Excel offers **"CSV UTF-8 (Comma delimited)"**. Use that one. The plain "CSV" option turns

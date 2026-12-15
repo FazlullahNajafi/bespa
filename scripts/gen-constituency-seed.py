@@ -132,6 +132,7 @@ RESERVED: dict[str, set[int]] = {
 # on, so these are variants of one settlement and not guesses at a likeness.
 #
 # "Lamso/Sandoo" is one place in `geo_units`, Lamsu-Sando, so both halves point at it.
+# `Ating'` really does carry a trailing apostrophe in the revenue spreadsheet.
 ALIASES: dict[str, str] = {
     "Karkith": "Karkit",
     "Latoo": "Lato (Fultuks)",
@@ -148,6 +149,45 @@ ALIASES: dict[str, str] = {
     "Sandoo": "Lamsu-Sando",
     "Y. Kharboo": "Youkm Kharboo",
     "Mulbak": "Mulbekh",
+    "Lotchum": "Lochum",
+
+    # Drass.
+    "Matayeen": "Matayan",
+    "Mushkoo": "Muskoo",
+    "Murd Bagh": "Murad Bagh",
+    "Troungjun": "Tronjon",
+    "Rambirpura": "Rambirpora",
+    "Throngus": "Throngos",
+
+    # Sankoo.
+    "Karchay Khar": "Kachay Khar",
+    "Khandi": "Taiket/Khandi",
+    "Nakma Kusar": "Nakma Kussar",
+    "Thasgam Thuina": "Thasgam",
+    "Achambore": "Achambor",
+    "Gialing": "Galing",
+    "Kochick": "Khochik",
+    "Khawos": "Khows",
+    "Purtikchay": "Purtichey",
+    "Tai- Suru": "Tia-Suru",
+    "G.M. Pore": "Gundmangal Pore",
+    "Saliskote": "Saliskore",
+
+    # Zanskar.
+    "Ufti-Pipiting": "Upt Pipiting",
+    "Rukruk": "Ruk-Ruk",
+    "Salapi Gyapaq": "Salapi/Gapak",
+    "Stongday Kumi": "Stongday Kumik",
+    "Icher": "Itcher",
+    "Raru Money": "Raru-Monay",
+    "Shun Shaday": "Shun-Shaday",
+    "Kargiak": "Kargak",
+    "Himiling": "Hemiling",
+    "Ramila Skyagam": "Remala/Skagam",
+    "Rantaksha": "Ranthaksha",
+    "Ating": "Ating'",
+    "Lamirijing": "Lamiriging",
+    "Tacha Khazar": "Tacha Khasar",
 }
 
 SOURCE = ("Ladakh Gazette (Extraordinary): S.O. 299 of 05.11.2026 (delimitation); "
