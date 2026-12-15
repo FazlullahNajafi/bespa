@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 
 import { SUPPORTED, type Language } from '@/i18n';
+import { readLanguageSync, writeLanguageSync } from '@/lib/language-store';
 
 /**
  * The language the user chose, remembered across launches.
@@ -31,6 +32,10 @@ function isSupported(value: string | null): value is Language {
 
 /** The stored choice, or null when the user has never made one. */
 export async function storedLanguage(): Promise<Language | null> {
+  // The synchronous store is authoritative — i18n has already started from it.
+  const sync = readLanguageSync();
+  if (isSupported(sync)) return sync;
+
   try {
     const value = await AsyncStorage.getItem(KEY);
     // A locale that was removed between app versions must not strand someone in a
@@ -43,11 +48,14 @@ export async function storedLanguage(): Promise<Language | null> {
 }
 
 export async function rememberLanguage(lang: Language): Promise<void> {
+  // Written to both: the synchronous store is what the next launch reads before the type
+  // scale is built, and AsyncStorage is kept so a build that predates the sync store
+  // still finds the choice where it left it.
+  writeLanguageSync(lang);
   try {
     await AsyncStorage.setItem(KEY, lang);
   } catch {
-    // The choice still applies to this session. Losing it on the next launch is a worse
-    // outcome than a crash only if the crash is better, and it is not.
+    // The choice still applies to this session, and the sync store already has it.
   }
 }
 

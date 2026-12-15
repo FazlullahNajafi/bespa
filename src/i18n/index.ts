@@ -2,6 +2,8 @@ import 'intl-pluralrules';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
+
+import { readLanguageSync } from '@/lib/language-store';
 import { I18nManager } from 'react-native';
 
 import en from './en.json';
@@ -86,9 +88,24 @@ function deviceLanguage(): Language {
   return code === 'ur' ? 'ur' : 'en';
 }
 
+/**
+ * The language to start in: what was chosen last, else what the device asks for.
+ *
+ * Read synchronously, before `init`, and that is not an optimisation. `theme/tokens`
+ * builds the type scale from `currentFaces()` the moment it is imported, so a language
+ * that arrives later gets its strings and never its faces — Purgi (Latin) rendered
+ * upright on the device for exactly that reason. See `lib/language-store`.
+ */
+function startingLanguage(): Language {
+  const stored = readLanguageSync();
+  return stored && (SUPPORTED as readonly string[]).includes(stored)
+    ? (stored as Language)
+    : deviceLanguage();
+}
+
 void i18n.use(initReactI18next).init({
   resources,
-  lng: deviceLanguage(),
+  lng: startingLanguage(),
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
   returnNull: false,

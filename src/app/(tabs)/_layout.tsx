@@ -4,7 +4,7 @@ import { useTranslation } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icon';
 import { BottomChromeProvider } from '@/components/screen';
-import { layout, semantic } from '@/theme/tokens';
+import { fontFamily, layout, semantic } from '@/theme/tokens';
 import { useScheme } from '@/theme/use-scheme';
 
 /**
@@ -52,6 +52,20 @@ export default function TabsLayout() {
             height: layout.tap + 12 + insets.bottom,
             paddingBottom: insets.bottom,
           },
+          // The bar's own chrome does not inherit the app's type any more than it
+          // inherits its insets: with no label style React Navigation uses the system
+          // face, so the tab bar has never actually been in DM Sans. It showed the day
+          // Purgi went italic and five upright labels sat under a slanted app.
+          //
+          // Taken from `fontFamily`, not named outright, so it follows the active
+          // language — italic for Purgi, and no family at all for Urdu, where naming one
+          // would draw tofu.
+          //
+          // Family only, no size: naming 12pt here is larger than React Navigation's own
+          // default and the italic face is wider again, which truncated "Transport" to
+          // "Transpo…" on the test device. The bar is five labels across a phone and has
+          // no room to spare.
+          tabBarLabelStyle: { fontFamily: fontFamily.medium },
           // Without this React Navigation renders its own placeholder, which on Android is
           // an unmapped glyph (tofu) that also leaks into the tab's accessibility label.
           tabBarIcon: ({ color, focused }) => {
