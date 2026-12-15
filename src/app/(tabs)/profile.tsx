@@ -22,8 +22,8 @@ import { useColors } from '@/theme/use-scheme';
  *
  * Spec 03.6 lists nine sections. Two are here — Edit profile and Privacy — because the
  * other seven have nothing behind them yet: bookings, reported issues and contributions
- * arrive with Transport and Civic, Language has no screen, and Delete account is an edge
- * function in Phase 3 (spec 10.8). A row that leads nowhere is the fake data spec 01.8 #4
+ * arrive with Transport and Civic, and Delete account is an edge function in Phase 3
+ * (spec 10.8). Language joined them once there were translations to choose between. A row that leads nowhere is the fake data spec 01.8 #4
  * rules out, so they land as their features do.
  *
  * Sign out is not in the spec's list. It is here because there was no way to leave a
@@ -139,6 +139,13 @@ export default function ProfileScreen() {
           leading={<Icon name="shield" size={20} color={colors.primary} />}
           drills
           onPress={() => router.push('/profile/privacy')}
+        />
+        <ListRow
+          title={t('profile.sections.language')}
+          subtitle={t('profile.sections.languageHint')}
+          leading={<Icon name="globe" size={20} color={colors.primary} />}
+          drills
+          onPress={() => router.push('/profile/language')}
         />
 
         {/* Only for the two roles that are deliberately not pinned to a geography.

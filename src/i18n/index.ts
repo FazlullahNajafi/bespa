@@ -118,23 +118,37 @@ export function isRTL(lang: Language) {
  * Switching direction needs a full reload — `I18nManager.forceRTL` only takes effect on
  * the next launch, and React Native will happily render a half-mirrored layout until then.
  *
- * So this returns whether a restart is required rather than doing it: the caller shows an
- * explicit "restart to apply" prompt. Building that path now, while there are two screens,
- * is the cheap version of a job that becomes a forty-screen audit if it is left to Phase 4
- * (spec 10.9 #4).
+ * **`forceRTL` is a persisted native flag, not session state.** That is the part worth
+ * knowing: it survives force-stops and relaunches until something sets it back. Choose
+ * Urdu, then choose Purgi, then relaunch, and the app comes up in a left-to-right
+ * language with a right-to-left layout — reversed tab bar, right-aligned headings, and
+ * `-12°` rendered as `12°-` because bidi reorders the sign. It stays that way for ever,
+ * because nothing on the launch path ever disagreed with it. Seen on the device,
+ * exactly so.
+ *
+ * Hence `syncDirection`, which every launch calls, and hence this returning whether a
+ * relaunch is owed rather than quietly leaving the screen half-mirrored.
  */
 export function applyLanguage(lang: Language): { needsRestart: boolean } {
-  const shouldBeRTL = isRTL(lang);
-  const needsRestart = I18nManager.isRTL !== shouldBeRTL;
-
   void i18n.changeLanguage(lang);
+  return syncDirection(lang);
+}
 
-  if (needsRestart) {
-    I18nManager.allowRTL(shouldBeRTL);
-    I18nManager.forceRTL(shouldBeRTL);
-  }
+/**
+ * Make the native layout direction agree with a language, and say whether the app has to
+ * restart for it to take.
+ *
+ * Separate from `applyLanguage` because the launch path needs the reconciliation without
+ * the language change: by then i18next is already on the stored language, and what may
+ * still be wrong is the flag left behind by a choice made in a previous session.
+ */
+export function syncDirection(lang: Language): { needsRestart: boolean } {
+  const shouldBeRTL = isRTL(lang);
+  if (I18nManager.isRTL === shouldBeRTL) return { needsRestart: false };
 
-  return { needsRestart };
+  I18nManager.allowRTL(shouldBeRTL);
+  I18nManager.forceRTL(shouldBeRTL);
+  return { needsRestart: true };
 }
 
 /**

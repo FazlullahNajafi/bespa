@@ -24,6 +24,9 @@ describe('the type scale follows the script', () => {
     let scale: typeof import('./tokens');
     jest.isolateModules(() => {
       jest.doMock('@/i18n', () => ({ currentScript: () => script }));
+      // Re-evaluating the module under a different mock is the whole point here, and a
+      // static import cannot do it.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       scale = require('./tokens');
     });
     return scale!;

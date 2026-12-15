@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -7,7 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 
 // Side-effect import: initialises i18next before any screen calls useTranslation().
-import '@/i18n';
+import i18n, { syncDirection, type Language } from '@/i18n';
+import { restart, storedLanguage } from '@/lib/language';
 import { persistOptions, queryClient } from '@/lib/queryClient';
 import { useSession } from '@/store/session';
 import { useMyProfile } from '@/api/profile';
@@ -194,6 +195,47 @@ function RootNavigator() {
  * the key here the family name everywhere, which is what `theme/tokens` relies on.
  */
 function RootLayout() {
+  /**
+   * The stored language, applied before the first paint.
+   *
+   * i18next has already initialised from the device language by the time this runs —
+   * it does that at import — so without this step a user who chose Purgi would watch
+   * the app open in English every launch. AsyncStorage is async and `init` is not, so
+   * the read happens here and the splash is held for it, next to the fonts.
+   */
+  const [languageReady, setLanguageReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void storedLanguage().then((lang) => {
+      if (cancelled) return;
+      if (lang && lang !== i18n.language) void i18n.changeLanguage(lang);
+
+      /**
+       * Reconcile the native layout direction with whatever language we have ended up in.
+       *
+       * Almost always a no-op. It matters after someone tries Urdu and then switches to
+       * something left-to-right: `forceRTL(true)` persists natively, so without this the
+       * app relaunches for ever in a left-to-right language with a mirrored layout —
+       * reversed tabs, right-aligned headings, `-12°` drawn as `12°-`. Found on the
+       * device doing precisely that.
+       *
+       * A restart here is silent and immediate: nothing has been drawn yet, so there is
+       * no work to lose and nobody to warn.
+       */
+      const { needsRestart } = syncDirection((lang ?? i18n.language) as Language);
+      if (needsRestart) {
+        void restart();
+        return;
+      }
+
+      setLanguageReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [fontsLoaded, fontError] = useFonts({
     'DMSans-Regular': require('../../assets/fonts/DMSans-Regular.ttf'),
     'DMSans-Medium': require('../../assets/fonts/DMSans-Medium.ttf'),
@@ -204,7 +246,7 @@ function RootLayout() {
   // Hold behind the splash rather than render in a fallback face and reflow. A load
   // *failure* is different: proceed on system fonts instead of trapping the user behind a
   // splash screen forever over a typeface.
-  if (!fontsLoaded && !fontError) return null;
+  if ((!fontsLoaded && !fontError) || !languageReady) return null;
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>

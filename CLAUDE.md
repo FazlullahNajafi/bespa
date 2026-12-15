@@ -591,6 +591,14 @@ values:
   and label instead of growing the bar. Verify with
   `adb shell dumpsys window windows | grep -A8 NavigationBar0` for the real frame, and
   `uiautomator dump` for where the labels actually land.
+- **`I18nManager.forceRTL` is a persisted native flag, not session state.** It survives a
+  force-stop, so a layout direction set once stays set until something sets it back.
+  Choose Urdu, then Purgi, then relaunch, and the app comes up in a left-to-right
+  language with a mirrored layout for ever — reversed tab bar, right-aligned headings,
+  and `-12°` drawn as `12°-` because bidi reorders the sign. Seen on the device doing
+  exactly that. `syncDirection` runs on every launch to reconcile the flag with the
+  active language, and `lib/language.ts`'s `restart()` (expo-updates `reloadAsync`) makes
+  it take effect without asking a villager to swipe the app away.
 - **`react-native-svg` and `react-native-web` forward unknown props to the DOM.** Use
   `aria-hidden`, not `accessibilityElementsHidden`/`importantForAccessibility`.
 - **Installing a dependency mid-session needs Metro's cache cleared**, or the next bundle

@@ -208,6 +208,8 @@
       "editProfileHint": "Name, occupation, phone, bio",
       "privacy": "Privacy",
       "privacyHint": "Who can see your details",
+      "language": "Language",
+      "languageHint": "Read Bespa in your own language",
       "village": "Your village",
       "signOut": "Sign out"
     },
@@ -228,6 +230,19 @@
       "digital_creator": "Digital creator",
       "other": "Other"
     }
+  },
+  "language": {
+    "title": "Choose your language",
+    "intro": "Anything not yet translated stays in English, so nothing disappears.",
+    "progress": "{{done}} of {{total}} translated",
+    "complete": "Fully translated",
+    "none": "Not translated yet",
+    "current": "In use",
+    "restartTitle": "Restart to finish",
+    "restartBody": "Bespa needs to be closed and opened again to lay the screen out for this language.",
+    "restartNow": "Restart now",
+    "restartHow": "Close Bespa from your recent apps, then open it again.",
+    "helpTranslate": "These translations are written by people from here. Ask if you would like to help."
   },
   "date": {
     "today": "Today",
