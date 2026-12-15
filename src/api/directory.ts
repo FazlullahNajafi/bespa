@@ -68,6 +68,13 @@ export type VillageContact = {
   /** Public by definition of the office — not a villager's private number. */
   phone: string | null;
   sort_order: number;
+  /**
+   * The head of the place — a sarpanch, a nambardar, whoever the panchayat names. At
+   * most one per village, enforced by a partial unique index rather than by ordering.
+   */
+  is_head: boolean;
+  /** A photograph in the `images` bucket. Null is normal; the card falls back to initials. */
+  photo_path: string | null;
 };
 
 /**
@@ -87,7 +94,9 @@ export function useVillageContacts(villageId: string | null | undefined) {
     queryFn: async (): Promise<VillageContact[]> => {
       const { data, error } = await supabase
         .from('village_contacts')
-        .select('id, name, designation, phone, sort_order')
+        .select('id, name, designation, phone, sort_order, is_head, photo_path')
+        // The head first, whatever their sort order says.
+        .order('is_head', { ascending: false })
         .order('sort_order')
         .order('name');
 
