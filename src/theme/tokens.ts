@@ -1,3 +1,7 @@
+import type { TextStyle } from 'react-native';
+
+import { currentScript } from '@/i18n';
+
 /**
  * Design tokens — spec 08, with the palette taken from the Bespa Claude Design project
  * (`design/bespa_design/design-system.jsx`).
@@ -191,12 +195,58 @@ export const layout = {
  * you Regular on Android and a smeared fake-bold on some web engines. Naming the real
  * face is the only reliable way, so the type scale below pairs each step with its file.
  */
-export const fontFamily = {
-  regular: 'DMSans-Regular',
-  medium: 'DMSans-Medium',
-  semibold: 'DMSans-SemiBold',
-  bold: 'DMSans-Bold',
+const FACES = {
+  latin: {
+    regular: 'DMSans-Regular',
+    medium: 'DMSans-Medium',
+    semibold: 'DMSans-SemiBold',
+    bold: 'DMSans-Bold',
+  },
+  /**
+   * **Urdu names no family at all, deliberately.** Noto Nastaliq Urdu was bundled for
+   * this and then removed, because it contains Arabic and digits and **not one Latin
+   * letter** — 0 of 52 checked against its cmap. Naming it would turn every Latin
+   * character in the app into tofu: not only the 672 strings that fall back to English
+   * while `ur.json` fills up, but permanently, because a village's `name_en`, a
+   * registration plate, a phone number and the word "Bespa" are Latin on an Urdu screen
+   * for ever.
+   *
+   * With no family named, Android resolves the glyph through its own fallback chain and
+   * draws Urdu in the system Naskh and Latin in the system sans, in one run of text,
+   * correctly. That is the thing a bundled face cannot do here, and React Native offers
+   * no way to name a chain.
+   *
+   * It also makes `fontWeight` work properly again, which is why the weights below are
+   * no longer paired with a face: the rule about naming the real file applies to a
+   * bundled family, and this is the one place there isn't one.
+   */
+  arabic: {
+    regular: undefined,
+    medium: undefined,
+    semibold: undefined,
+    bold: undefined,
+  },
+  /**
+   * Tibetan has no face bundled yet, so Purgi in Tibetan script deliberately falls back
+   * to DM Sans — which renders Latin correctly and draws tofu for Tibetan. Naming a
+   * family that `useFonts` never registered would be worse: the text disappears instead
+   * of looking wrong, and a missing font is much harder to recognise than a wrong one.
+   */
+  tibetan: {
+    regular: 'DMSans-Regular',
+    medium: 'DMSans-Medium',
+    semibold: 'DMSans-SemiBold',
+    bold: 'DMSans-Bold',
+  },
 } as const;
+
+/**
+ * Resolved once, at import, from the language i18next settled on. A script change needs
+ * a relaunch — see `currentScript` — which is what makes reading it once safe.
+ */
+const SCRIPT = currentScript();
+
+export const fontFamily = FACES[SCRIPT];
 
 /**
  * Type scale (spec 08.2). Urdu renders in Noto Nastaliq with extra vertical room —
@@ -210,22 +260,57 @@ export const fontFamily = {
  * `fontWeight` is kept alongside `fontFamily` for react-native-web, which uses it to pick
  * a face and to fall back sanely before the font has loaded.
  */
+type Step = {
+  fontSize: number;
+  lineHeight: number;
+  fontWeight: TextStyle['fontWeight'];
+  fontFamily?: string;
+  letterSpacing?: number;
+};
+
+/**
+ * Vertical room, as a multiple of the font size, for scripts that need more than the
+ * design's Latin metrics. `null` keeps the designed value.
+ *
+ * Arabic script hangs below the baseline and stacks marks above it, and the Latin line
+ * heights here are tight — `caption` at 12/16 leaves four pixels for both. Clipping a
+ * descender does not make Urdu look cramped, it makes it unreadable, and the reader
+ * cannot tell a clipped letter from a different one.
+ */
+const LINE_HEIGHT: Record<typeof SCRIPT, number | null> = {
+  latin: null,
+  arabic: 1.6,
+  tibetan: 1.7,
+};
+
+/**
+ * Letter-spacing is a Latin idea. Arabic script joins, and adding space between letters
+ * breaks the joins — the word comes apart into unconnected shapes, which is a spelling
+ * error as far as a reader is concerned. Tibetan stacks rather than joins and is
+ * likewise not helped by it.
+ */
+function forScript(step: Step): Step {
+  const multiple = LINE_HEIGHT[SCRIPT];
+  if (multiple === null) return step;
+
+  const { letterSpacing: _dropped, ...rest } = step;
+  return { ...rest, lineHeight: Math.round(step.fontSize * multiple) };
+}
+
 export const type = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '600', fontFamily: fontFamily.semibold },
-  h1: { fontSize: 22, lineHeight: 28, fontWeight: '600', fontFamily: fontFamily.semibold },
-  h2: { fontSize: 18, lineHeight: 24, fontWeight: '600', fontFamily: fontFamily.semibold },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400', fontFamily: fontFamily.regular },
-  bodySmall: { fontSize: 14, lineHeight: 20, fontWeight: '400', fontFamily: fontFamily.regular },
-  caption: {
+  display: forScript({ fontSize: 28, lineHeight: 34, fontWeight: '600', fontFamily: fontFamily.semibold }),
+  h1: forScript({ fontSize: 22, lineHeight: 28, fontWeight: '600', fontFamily: fontFamily.semibold }),
+  h2: forScript({ fontSize: 18, lineHeight: 24, fontWeight: '600', fontFamily: fontFamily.semibold }),
+  body: forScript({ fontSize: 16, lineHeight: 24, fontWeight: '400', fontFamily: fontFamily.regular }),
+  bodySmall: forScript({ fontSize: 14, lineHeight: 20, fontWeight: '400', fontFamily: fontFamily.regular }),
+  caption: forScript({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
     letterSpacing: 0.2,
     fontFamily: fontFamily.medium,
-  },
+  }),
 } as const;
-
-export const urduAdjust = { fontSizeDelta: 2, lineHeightDelta: 4 } as const;
 
 /**
  * Seat states carry a glyph as well as a hue — for colour-blind users and for the many

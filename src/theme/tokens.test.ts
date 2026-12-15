@@ -1,0 +1,85 @@
+/**
+ * The type scale changes shape with the script, and two of those changes look like
+ * mistakes to anyone reading the file later.
+ *
+ * **Urdu names no font family.** It reads as an oversight — every other step in the scale
+ * names a real DM Sans face, and CLAUDE.md says in bold that a custom font needs the
+ * family rather than the weight. The exception is deliberate and this file is why it
+ * survives: Noto Nastaliq Urdu was bundled for Urdu and taken out again, because it
+ * carries Arabic and digits and **no Latin letters at all** — 0 of 52. Naming it draws
+ * tofu for every village `name_en`, registration plate, phone number and the word
+ * "Bespa", for ever, not only while `ur.json` is filling up. Naming nothing lets Android
+ * resolve each glyph through its own fallback chain and render Urdu and Latin correctly
+ * in one run, which no single bundled face can do and React Native cannot be told to do.
+ *
+ * **Urdu drops `letterSpacing`.** Arabic script joins. Space between letters pulls the
+ * joins apart, and a reader sees a misspelling rather than loose tracking.
+ *
+ * Both are asserted rather than commented, because the fix for each looks like an
+ * improvement.
+ */
+
+describe('the type scale follows the script', () => {
+  function scaleFor(script: 'latin' | 'arabic' | 'tibetan') {
+    let scale: typeof import('./tokens');
+    jest.isolateModules(() => {
+      jest.doMock('@/i18n', () => ({ currentScript: () => script }));
+      scale = require('./tokens');
+    });
+    return scale!;
+  }
+
+  afterEach(() => jest.resetModules());
+
+  it('names a real DM Sans face for Latin, as the design does', () => {
+    const { type, fontFamily } = scaleFor('latin');
+    expect(fontFamily.regular).toBe('DMSans-Regular');
+    expect(type.body.fontFamily).toBe('DMSans-Regular');
+    expect(type.display.fontFamily).toBe('DMSans-SemiBold');
+  });
+
+  it('keeps the designed Latin line heights untouched', () => {
+    const { type } = scaleFor('latin');
+    expect(type.body.lineHeight).toBe(24);
+    expect(type.caption.lineHeight).toBe(16);
+    expect(type.caption.letterSpacing).toBe(0.2);
+  });
+
+  it('names no family for Urdu, so Android can fall back per glyph', () => {
+    const { type, fontFamily } = scaleFor('arabic');
+    expect(fontFamily.regular).toBeUndefined();
+    for (const step of Object.values(type)) {
+      expect(step.fontFamily).toBeUndefined();
+    }
+  });
+
+  it('still carries a weight for Urdu — with no family, fontWeight is what works', () => {
+    const { type } = scaleFor('arabic');
+    expect(type.display.fontWeight).toBe('600');
+    expect(type.body.fontWeight).toBe('400');
+  });
+
+  it('gives Arabic script the vertical room its descenders need', () => {
+    const latin = scaleFor('latin').type;
+    const arabic = scaleFor('arabic').type;
+    for (const key of Object.keys(latin) as (keyof typeof latin)[]) {
+      expect(arabic[key].fontSize).toBe(latin[key].fontSize);
+      expect(arabic[key].lineHeight).toBeGreaterThan(latin[key].lineHeight);
+    }
+    // 12pt caption had four pixels for a descender and a mark both.
+    expect(arabic.caption.lineHeight).toBeGreaterThanOrEqual(18);
+  });
+
+  it('drops letter-spacing for Arabic script, which joins', () => {
+    const { type } = scaleFor('arabic');
+    expect(type.caption.letterSpacing).toBeUndefined();
+  });
+
+  it('leaves Tibetan on the Latin faces until one is bundled', () => {
+    const { fontFamily, type } = scaleFor('tibetan');
+    // Naming a family `useFonts` never registered makes text vanish rather than look
+    // wrong, and wrong is far easier to notice.
+    expect(fontFamily.regular).toBe('DMSans-Regular');
+    expect(type.body.lineHeight).toBeGreaterThan(24);
+  });
+});

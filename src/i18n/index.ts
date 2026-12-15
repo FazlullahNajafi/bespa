@@ -94,6 +94,22 @@ void i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
+/**
+ * The script the app is rendering in right now.
+ *
+ * Read once, at module load, by `theme/tokens` — which is why it is a function here and
+ * not a constant exported from a module that may be imported before `init` has run.
+ *
+ * A change of script needs a relaunch, the same as a change of direction, and for the
+ * same kind of reason: the type scale is a frozen object that 57 screens read directly,
+ * so the faces and their line heights are resolved once rather than re-derived on every
+ * render. `applyLanguage` already asks for that relaunch whenever direction flips, which
+ * covers Urdu; the picker must ask for it on any script change.
+ */
+export function currentScript(): 'latin' | 'arabic' | 'tibetan' {
+  return SCRIPT_OF[i18n.language as Language] ?? 'latin';
+}
+
 export function isRTL(lang: Language) {
   return RTL.includes(lang);
 }

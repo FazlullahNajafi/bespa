@@ -1,1 +1,205 @@
-{}
+{
+  "common": {
+    "back": "loqse",
+    "done": "Dig set",
+    "remove": "phing se tngma"
+  },
+  "tabs": {
+    "home": "Nang"
+  },
+  "auth": {
+    "signIn": {
+      "title": "Bespa yari khushamadid",
+      "subtitle": "Sign in bos yinte yul po lta",
+      "toSignUp": "Soma ina? Acoount chi phas",
+      "or": "ya minna"
+    },
+    "signUp": {
+      "title": "Account chik chos",
+      "subtitle": "Yeres eekana yari yul po choose bachin",
+      "toSignIn": "Account snala yta? Sign in bos",
+      "checkEmail": "Email po check bos"
+    },
+    "fields": {
+      "name": "Mintags sak",
+      "email": "Email",
+      "password": "Passowrd",
+      "passwordHint": "Kam as kam 8 lafz"
+    },
+    "validation": {
+      "nameRequired": "Ujju yari mintags po zer",
+      "emailRequired": "Ujju yari emial po zer",
+      "emailInvalid": "Adu email address chok shik tsor bin duk",
+      "passwordRequired": "ujju password chk tong"
+    },
+    "phoneLater": "yaranga yari phone number po rgyabna add na verify ba yenchin, yari profile piang nuk"
+  },
+  "errors": {
+    "offline": "yarang offline duk.Dyula connection chk rgoshin, ngates rgyab na try bet.",
+    "weak_password": "ujju ringmo ra password chk try bos, kamaskam 8 characters yongma rgoshin.",
+    "not_permitted": "Yarang di las po ba ijazat mat",
+    "phone_unverified": "Ujju pahla yari phone number po verify bos",
+    "unknown": "dendik galat songsuk, ujju yang tserchk try bos",
+    "provider_failed": "DigiLocker sak pag ma leb. Di badla Yerres photo kal ba yen chin"
+  },
+  "onboarding": {
+    "title": "Yarang gar pa in?",
+    "confirm": "{{village}} pa sharba jari jog",
+    "hasChildren": "next level po phes",
+    "selectable": "di jagah select bos",
+    "leafReady": "Du akhari level po in. Yog pi ka confirm bos.",
+    "pickLevel": {
+      "ut": "yarang ga state piang duk pat?",
+      "district": "Yari district po len.",
+      "block": "yari block po len.",
+      "village": "Yari rangyul po len.",
+      "town": "Yari rangyul po len.",
+      "panchayat": "Yinti panchayat po len.",
+      "municipality": "Yinti municipality len.",
+      "localityMixed": "yari yul po ya sheher po len."
+    },
+    "step": {
+      "block": "Yul."
+    },
+    "detect": {
+      "title": "Ngi location po istamal bos.",
+      "body": "Agar dare yarang yari yul piang yot na, Bespa yarang chal ba yen chin.",
+      "denied": "Chang parvah met - yinti rangyul po len"
+    }
+  },
+  "home": {
+    "yourVillage": "Yinit rangyul",
+    "greetingNamed": "Salam, {{name}}"
+  },
+  "weather": {
+    "clear": "Nam thangs",
+    "cloudy": "Nam khor",
+    "fog": "Munpa",
+    "rain": "chherpa",
+    "snow": "Kha",
+    "today": "Diring",
+    "tomorrow": "Askya"
+  },
+  "privacy": {
+    "levels": {
+      "villagers": "Rangyul"
+    },
+    "nothingToSave": "Dang sak pek chang tabdil masong set"
+  },
+  "profile": {
+    "edit": {
+      "name": "Yari mintags sak zer",
+      "occupationOther": "Yari las po",
+      "picture": "Yari picture po"
+    },
+    "sections": {
+      "editProfileHint": "Ming, las, phone, bio",
+      "village": "Rangyul"
+    }
+  },
+  "date": {
+    "previousMonth": "Dunpa lza",
+    "nextMonth": "Rgypa lza"
+  },
+  "occupationStep": {
+    "title": "Yerse chi las bat",
+    "skip": "Dare skip bos"
+  },
+  "composer": {
+    "title": "Notice chik zbis",
+    "noticeTitle": "Chi baraing yt?",
+    "duration": {
+      "week": "Haftaik",
+      "fortnight": "hafta ngis",
+      "month": "Lzaik"
+    }
+  },
+  "contacts": {
+    "name": "ming"
+  },
+  "gallery": {
+    "kind": {
+      "place": "malsa",
+      "general": "yang chik"
+    }
+  },
+  "places": {
+    "all": "gangma",
+    "timings": "phese",
+    "withdraw": "di malsa then",
+    "status": {
+      "pending": "ger ba"
+    },
+    "emptyHome": "Dang sak paik jagah ma choa yt. Sab se pehla yinti yul lain na chokhan po ldon"
+  },
+  "village": {
+    "readMore": "Di yul pa  baraing",
+    "history": "Tarikh",
+    "coverAlt": "Yul li photo",
+    "metric": {
+      "population_total": "Mee sak",
+      "population_male": "Mee",
+      "population_female": "Anai"
+    },
+    "statValueRequired": "Number chi tong"
+  },
+  "rides": {
+    "front": "Dun la",
+    "shape": {
+      "car": "Gadi nangos paing lten yt",
+      "van": "Van nangos paing lten yt",
+      "bus": "Bus pa nangos paing lten yt"
+    },
+    "segLong": "Lamba safar",
+    "board": {
+      "intro": "Driver kun dare stand ka yot. Booking bai zaroorat met - sidha stand ka song ya men na khong-nga zer yarang yo-ngat yot",
+      "full": "Gaang sat",
+      "coming": "Nga yonngen yt",
+      "goLive": "Live song",
+      "seatsNow": "Darai seat cham luse yt?",
+      "fare": "Mi rgyabi Kiraya(₹)",
+      "stand": "Yeres gar dang ba chin?",
+      "standHint": "Misal: main stand",
+      "live": "Yarang live yt",
+      "minusSeat": "Seat chik kam",
+      "minusOne": "Chik chik kam",
+      "plusOne": "Chik chik thos",
+      "departed": "Khar sat",
+      "yours": "Du yari van po in",
+      "seeYours": "Yari Van"
+    },
+    "tripNote": "Sawari la chang zer cha yota?"
+  },
+  "driver": {
+    "progress": "{{total}} mai sai {{done}} check song set",
+    "verifiedNote": "Yarang verify song set. Yares yari safar po choa duna live cha yen chin.",
+    "doc": {
+      "permit": "Taxi Ijazat"
+    },
+    "state": {
+      "rejected": "Lzogsai tong"
+    },
+    "upload": "Phto kol",
+    "reupload": "Yang chik kol",
+    "replace": "Zdep",
+    "digilocker": {
+      "cta": "DigiLocker ka check bos",
+      "or": "Ya minna photo kol",
+      "noDocument": "DigiLocker ka driving licence po ma thob. Ya Yari licence po DigiLocker ka mat pa in, ya minnayeres consent screen pi ka tick ma ba in. Adu man ma yeres photo kal ba yen chin."
+    },
+    "sent": "Kal set. Ngaches ltat.",
+    "rejectedBecause": "Lzog sai tangset: {{reason}}",
+    "optional": "Yari marzi",
+    "queue": "Driver shok shok",
+    "approve": "Sahi duk",
+    "reject": "Dubara lzog se tong",
+    "reason": "Cha?(Sirf yeres lzog se tang na)",
+    "reasonHint": "Driver pos du sil chin duna yang photo kale tang chin",
+    "reasonRequired": "Chazerbana khonga pata chet chi ka chin zere",
+    "openDoc": "Photo la ltos",
+    "doneForNow": "Dig set",
+    "later": "Ngas ryabna kalet.",
+    "laterHint": "Yeres nam kal na dig, Rides tab paing na",
+    "queueHint": "Licences kun la ltos cha zersa drivers kunla safar cho yenet"
+  }
+}
