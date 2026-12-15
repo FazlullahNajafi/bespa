@@ -124,6 +124,32 @@ RESERVED: dict[str, set[int]] = {
     "Sankoo": {6, 7, 10, 11, 12},
 }
 
+# The Gazette and the revenue spreadsheet spell a third of these places differently, and
+# a name-only join drops the difference in silence — a villager in any of them opens the
+# directory to no councillor at all. Gazette spelling on the left, `geo_units` on the
+# right. Each pair was confirmed by block rather than by resemblance: every lotchum-block
+# village in `geo_units` is one of seat 7's, every shargole-block one is seat 6's, and so
+# on, so these are variants of one settlement and not guesses at a likeness.
+#
+# "Lamso/Sandoo" is one place in `geo_units`, Lamsu-Sando, so both halves point at it.
+ALIASES: dict[str, str] = {
+    "Karkith": "Karkit",
+    "Latoo": "Lato (Fultuks)",
+    "Shelikchay": "Shilkchey",
+    "Chuliskambo": "Chuliskamboo",
+    "Drakait": "Darket",
+    "Nunumchay": "Nunemchay",
+    "Karith": "Karit",
+    "Skamboo": "Skambo",
+    "Samrah": "Samra",
+    "Phoo": "Foker Phoo",
+    "Lalung": "Lalong",
+    "Lamso": "Lamsu-Sando",
+    "Sandoo": "Lamsu-Sando",
+    "Y. Kharboo": "Youkm Kharboo",
+    "Mulbak": "Mulbekh",
+}
+
 SOURCE = ("Ladakh Gazette (Extraordinary): S.O. 299 of 05.11.2026 (delimitation); "
           "members from Order 93 of 08.12.2026, transcribed from the scanned annexure. "
           "Both in docs/sources/.")
@@ -217,6 +243,9 @@ def main() -> int:
             named = split_list(row["villages"]) + split_list(row["halqas"])
             seen: set[str] = set()
             for village in named:
+                # The Gazette's spelling is the one printed; `geo_units` is what the app
+                # has to match against, and for a third of them they differ.
+                village = ALIASES.get(village, village)
                 if village.lower() in seen:
                     continue
                 seen.add(village.lower())

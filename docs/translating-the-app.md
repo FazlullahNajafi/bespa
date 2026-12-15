@@ -65,14 +65,29 @@ after it is saved.
 **`bft-Latn` works now.** DM Sans already draws Latin letters, so Purgi in transliteration
 will render the moment you import it.
 
-**`ur`, `bft-Arab` and `bft-Tibt` will render as empty boxes until their fonts are
-bundled.** The app ships four DM Sans faces and nothing else; DM Sans has no Arabic and no
-Tibetan glyphs, and React Native does not quietly fall back to a system font when the
-family it was given lacks the glyph — it draws tofu. Noto Nastaliq Urdu (or Noto Sans
-Arabic) and Noto Serif Tibetan need bundling, and `tokens.ts` needs to choose a family by
-the active language rather than naming DM Sans outright. That is real work and it is not
-done. Translate into those columns anyway if you prefer — the strings are safe in the
-sheet and in the bundles, and they will appear the day the fonts land.
+**It is set in italics, and that is on purpose.** Purgi in Latin script and English use
+the same alphabet, so with the same type on both there is no way to tell, on screen,
+which language you are looking at — and since most strings still fall back to English, no
+way to tell what you have already translated from what you have not. The whole app leans
+into italics once Purgi (Latin) is chosen, the untranslated English included: the italics
+say which language you are in, not which strings are done.
+
+That is settled, so do not translate around it. If a particular word or name reads badly
+slanted, say which one — that is a question about the word, and worth hearing.
+
+**`ur` renders properly, and not in the typeface you might want.** Urdu names no font
+family at all, so Android resolves each glyph through its own fallback chain and draws
+Urdu and Latin correctly in one line. That matters more than it sounds: a village's
+English name, a registration plate and a phone number all appear on an Urdu screen, and a
+bundled Urdu face has no Latin letters in it — Noto Nastaliq Urdu carries none of the 52.
+The cost is that this is the system Naskh rather than Nastaliq. Getting true Nastaliq
+needs a shared Text component that picks the face per string rather than per language,
+across 59 files, and that has not been done.
+
+**`bft-Tibt` will render as empty boxes until a Tibetan face is bundled.** DM Sans has no
+Tibetan glyphs and React Native draws tofu rather than falling back when the family it
+was given lacks one. Translate into that column anyway if you prefer — the strings are
+safe in the sheet and in the bundle, and they will appear the day the font lands.
 
 Urdu's right-to-left layout is already wired: `applyLanguage` flips `I18nManager` and
 reports that a restart is needed, which the language screen will have to show.

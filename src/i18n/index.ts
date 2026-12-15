@@ -116,6 +116,8 @@ export function currentLanguage(): Language {
   return (SUPPORTED as readonly string[]).includes(lang) ? lang : 'en';
 }
 
+export type FaceSet = 'latin' | 'latinItalic' | 'arabic' | 'tibetan';
+
 /**
  * Which set of faces a language is drawn in.
  *
@@ -130,10 +132,16 @@ export function currentLanguage(): Language {
  * noise to a villager, who did not ask which strings are finished and would read a mixed
  * screen as a new kind of breakage. The italics say which language you are in.
  */
-export function currentFaces(): 'latin' | 'latinItalic' | 'arabic' | 'tibetan' {
-  const lang = currentLanguage();
-  const script = SCRIPT_OF[lang] ?? 'latin';
-  return script === 'latin' && lang.startsWith('bft') ? 'latinItalic' : script;
+export const FACE_SET_OF: Record<Language, FaceSet> = {
+  en: 'latin',
+  ur: 'arabic',
+  'bft-Latn': 'latinItalic',
+  'bft-Arab': 'arabic',
+  'bft-Tibt': 'tibetan',
+};
+
+export function currentFaces(): FaceSet {
+  return FACE_SET_OF[currentLanguage()];
 }
 
 export function isRTL(lang: Language) {

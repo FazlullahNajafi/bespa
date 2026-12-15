@@ -189,13 +189,30 @@ answered 2026-11-23 with all three, Tibetan script included — `bft-Latn`, `bft
 Kargil and picking one picks a readership. The Tibetan register is the script as a local
 reads it, not literary Bhoti.
 
-**Only Latin can render today.** The app bundles four DM Sans faces and nothing else, and
-DM Sans carries no Arabic and no Tibetan glyphs. React Native does **not** fall back to a
-system face when the `fontFamily` it was given lacks the glyph — it draws tofu, the same
-failure as the old tab icons. So `ur`, `bft-Arab` and `bft-Tibt` bundles may be filled
-before their fonts exist and will show empty boxes until Noto Nastaliq Urdu / Noto Serif
-Tibetan are bundled and `tokens.ts` picks a family by active language instead of naming
-DM Sans outright. `docs/translating-the-app.md` is the translator's half.
+**`tokens.ts` picks its faces by language, once at import.** `FACE_SET_OF` maps each
+locale to `latin`, `latinItalic`, `arabic` or `tibetan`; the scale is a frozen object 59
+screens read directly, so **a change of face set needs a relaunch** and `applyLanguage`
+asks for one. It used to ask only when direction flipped, which meant Urdu worked by luck
+and Purgi never got its own type at all; `src/i18n/restart.test.ts` now asserts every
+ordered pair of the five locales.
+
+**Purgi in Latin script is italic, deliberately locale-wide.** It shares the alphabet
+with English, so without the slant nothing on screen says which of the two you are
+reading, or which strings are still falling back. Slanting only the translated strings
+would report progress — useful to a translator, noise to a villager — and would need a
+Text primitive in place of the raw `type.*` styles across 59 files.
+
+**Urdu names no font family at all, and that is the fix rather than a gap.** Noto Nastaliq
+Urdu was bundled for it and removed: its cmap has Arabic and digits and **0 of 52 Latin
+letters**, so naming it draws tofu for every `name_en`, plate and phone number on an Urdu
+screen, for ever. With no family named, Android resolves per glyph and renders Urdu and
+Latin correctly in one run — which no single bundled face can do and RN cannot be told to
+chain. The cost is system Naskh rather than Nastaliq; true Nastaliq needs a per-string
+Text primitive. `bft-Tibt` still has no face and falls back to DM Sans, which draws tofu
+for Tibetan — naming an unregistered family would make the text vanish instead, which is
+harder to notice. `src/theme/tokens.test.ts` asserts all of it, because every one of these
+looks like a bug to the next reader. `docs/translating-the-app.md` is the translator's
+half.
 
 ### EAS builds and updates
 
@@ -469,6 +486,26 @@ seeding those would split one village's directory across two tenancies.
 The picker auto-descends any level offering exactly one option, which is why nobody taps
 "Ladakh". It never auto-descends a *selectable* level — Pashkum has a single village, and
 skipping it would choose the user's village for them.
+
+**The electoral geography is a second axis, beside `geo_units` and never inside it.** A
+village has two parents: a block, which is what tenancy runs on, and a panchayat halqa
+inside a council constituency. They do not nest — a constituency draws halqas across block
+lines — so `constituency_villages` is a join table and `geo_units` is untouched.
+`my_constituency()` resolves a villager's seat and its member; no row is the ordinary
+answer for a village the delimitation does not name.
+
+**It is seeded from the Gazette, in `docs/sources/`.** `scripts/gen-constituency-seed.py`
+parses S.O. 299 of 2026-11-05 — all eight councils, 100 constituencies, 229 halqas — and
+**refuses to write unless the parse matches the notification's own declared counts**
+(22-9-10-9-9-21-7-13). Member names and the women's reservations come from Order 93 and
+Order 546, whose annexures are scans with no text layer, so those were transcribed by eye
+and are marked as such. Two traps it closed: **a name is not an identity** — there are two
+villages called Choskore, in different districts and different councils, so the join
+matches on name *and* the district in the ltree path, with a unique index making a second
+seat per village fail loudly; and **the Gazette and the revenue spreadsheet spell a third
+of the villages differently** (Karkith/Karkit, Latoo/Lato (Fultuks), Phoo/Foker Phoo), so
+`ALIASES` in the generator reconciles them, each pair confirmed by block. Without it the
+join dropped 17 Kargil villages in silence and their residents saw no councillor.
 
 **RLS is not access on its own.** Postgres needs a table-level `GRANT` as well, or every
 policy is unreachable and the table reads as "permission denied". Each migration grants
