@@ -110,6 +110,32 @@ export function currentScript(): 'latin' | 'arabic' | 'tibetan' {
   return SCRIPT_OF[i18n.language as Language] ?? 'latin';
 }
 
+/** The language i18next settled on, narrowed to one this app actually ships. */
+export function currentLanguage(): Language {
+  const lang = i18n.language as Language;
+  return (SUPPORTED as readonly string[]).includes(lang) ? lang : 'en';
+}
+
+/**
+ * Which set of faces a language is drawn in.
+ *
+ * Not the same question as the script: Purgi in Latin letters uses the same alphabet as
+ * English, so with the same type on both there is no way to tell, on a screen, which of
+ * the two you are reading — and while most strings still fall back to English, no way to
+ * tell translated from untranslated either. Purgi is set in italics for that reason, and
+ * the whole locale leans into them, the fallen-back English included.
+ *
+ * That is deliberate rather than the cheap half of it. Slanting only the strings that
+ * came from the Purgi bundle would report translation progress: useful to a translator,
+ * noise to a villager, who did not ask which strings are finished and would read a mixed
+ * screen as a new kind of breakage. The italics say which language you are in.
+ */
+export function currentFaces(): 'latin' | 'latinItalic' | 'arabic' | 'tibetan' {
+  const lang = currentLanguage();
+  const script = SCRIPT_OF[lang] ?? 'latin';
+  return script === 'latin' && lang.startsWith('bft') ? 'latinItalic' : script;
+}
+
 export function isRTL(lang: Language) {
   return RTL.includes(lang);
 }
@@ -130,8 +156,24 @@ export function isRTL(lang: Language) {
  * relaunch is owed rather than quietly leaving the screen half-mirrored.
  */
 export function applyLanguage(lang: Language): { needsRestart: boolean } {
+  // Read before the switch: this is what the type scale was built from.
+  const before = currentFaces();
+
   void i18n.changeLanguage(lang);
-  return syncDirection(lang);
+
+  const { needsRestart: directionChanged } = syncDirection(lang);
+
+  /**
+   * A relaunch is owed for the faces as well as the direction.
+   *
+   * `theme/tokens` resolves the family and the line heights **once**, at import, because
+   * 59 screens read `type.*` as a frozen object. So English → Purgi (Latin) changes the
+   * strings and leaves them upright, and English → Purgi (Tibetan) leaves them on Latin
+   * line heights — in both cases silently, and in neither case does the direction flip to
+   * ask for the relaunch that would fix it. Only Urdu happened to work, and only because
+   * it is the one that is also right-to-left.
+   */
+  return { needsRestart: directionChanged || currentFaces() !== before };
 }
 
 /**

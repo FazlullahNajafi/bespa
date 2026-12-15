@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { StyleProp, TextStyle } from 'react-native';
 import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -7,6 +8,13 @@ import { useColors } from '@/theme/use-scheme';
 
 type Props = {
   title: string;
+  /**
+   * An override for the title's own type, for the one case where the row has to be set
+   * in something other than the app's current face: the language picker draws each
+   * language's name in the face that language uses, so the slant on Purgi is visible
+   * before it is chosen rather than after.
+   */
+  titleStyle?: StyleProp<TextStyle>;
   subtitle?: string;
   /** Leading slot — an `Icon`, `Avatar`, or a number. Decorative; label the row instead. */
   leading?: ReactNode;
@@ -36,6 +44,7 @@ type Props = {
  */
 export function ListRow({
   title,
+  titleStyle,
   subtitle,
   leading,
   meta,
@@ -72,7 +81,12 @@ export function ListRow({
 
       <View style={styles.text}>
         <Text
-          style={[type.bodySmall, styles.title, { color: colors.text, textAlign: align }]}
+          style={[
+            type.bodySmall,
+            styles.title,
+            { color: colors.text, textAlign: align },
+            titleStyle,
+          ]}
           numberOfLines={2}
         >
           {title}

@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
 
-import { currentScript } from '@/i18n';
+import { currentFaces } from '@/i18n';
 
 /**
  * Design tokens — spec 08, with the palette taken from the Bespa Claude Design project
@@ -227,6 +227,18 @@ const FACES = {
     bold: undefined,
   },
   /**
+   * Purgi in Latin letters, in italics — the same alphabet as English, so without the
+   * slant there is nothing on the screen that says which of the two you are reading.
+   * See `currentFaces`. Two faces, not four: medium folds into the regular italic and
+   * bold into the semibold one, because a weight the eye cannot find is 60 KB wasted.
+   */
+  latinItalic: {
+    regular: 'DMSans-Italic',
+    medium: 'DMSans-Italic',
+    semibold: 'DMSans-SemiBoldItalic',
+    bold: 'DMSans-SemiBoldItalic',
+  },
+  /**
    * Tibetan has no face bundled yet, so Purgi in Tibetan script deliberately falls back
    * to DM Sans — which renders Latin correctly and draws tofu for Tibetan. Naming a
    * family that `useFonts` never registered would be worse: the text disappears instead
@@ -241,10 +253,11 @@ const FACES = {
 } as const;
 
 /**
- * Resolved once, at import, from the language i18next settled on. A script change needs
- * a relaunch — see `currentScript` — which is what makes reading it once safe.
+ * Resolved once, at import, from the language i18next settled on. Changing to a language
+ * with a different face set needs a relaunch — `applyLanguage` asks for one — which is
+ * what makes reading it once safe.
  */
-const SCRIPT = currentScript();
+const SCRIPT = currentFaces();
 
 export const fontFamily = FACES[SCRIPT];
 
@@ -279,6 +292,8 @@ type Step = {
  */
 const LINE_HEIGHT: Record<typeof SCRIPT, number | null> = {
   latin: null,
+  // Italics are the same metrics as upright: the slant costs no vertical room.
+  latinItalic: null,
   arabic: 1.6,
   tibetan: 1.7,
 };

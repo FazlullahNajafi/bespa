@@ -241,6 +241,12 @@ function RootLayout() {
     'DMSans-Medium': require('../../assets/fonts/DMSans-Medium.ttf'),
     'DMSans-SemiBold': require('../../assets/fonts/DMSans-SemiBold.ttf'),
     'DMSans-Bold': require('../../assets/fonts/DMSans-Bold.ttf'),
+
+    // Purgi in Latin script is set in these. Two faces rather than four: the scale needs
+    // a body weight and a heading weight, and instancing two more from the variable font
+    // would add 120 KB to say something the slant already says.
+    'DMSans-Italic': require('../../assets/fonts/DMSans-Italic.ttf'),
+    'DMSans-SemiBoldItalic': require('../../assets/fonts/DMSans-SemiBoldItalic.ttf'),
   });
 
   // Hold behind the splash rather than render in a fallback face and reflow. A load

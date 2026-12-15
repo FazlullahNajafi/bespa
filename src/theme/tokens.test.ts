@@ -20,10 +20,10 @@
  */
 
 describe('the type scale follows the script', () => {
-  function scaleFor(script: 'latin' | 'arabic' | 'tibetan') {
+  function scaleFor(script: 'latin' | 'latinItalic' | 'arabic' | 'tibetan') {
     let scale: typeof import('./tokens');
     jest.isolateModules(() => {
-      jest.doMock('@/i18n', () => ({ currentScript: () => script }));
+      jest.doMock('@/i18n', () => ({ currentFaces: () => script }));
       // Re-evaluating the module under a different mock is the whole point here, and a
       // static import cannot do it.
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -76,6 +76,24 @@ describe('the type scale follows the script', () => {
   it('drops letter-spacing for Arabic script, which joins', () => {
     const { type } = scaleFor('arabic');
     expect(type.caption.letterSpacing).toBeUndefined();
+  });
+
+  it('sets Purgi in Latin letters in italics, because the alphabet is shared', () => {
+    const upright = scaleFor('latin').type;
+    const italic = scaleFor('latinItalic');
+
+    expect(italic.fontFamily.regular).toBe('DMSans-Italic');
+    expect(italic.fontFamily.semibold).toBe('DMSans-SemiBoldItalic');
+    // Medium folds into the regular italic and bold into the semibold: two faces carry
+    // the scale, and a weight the eye cannot find is 60 KB of bundle for nothing.
+    expect(italic.fontFamily.medium).toBe(italic.fontFamily.regular);
+    expect(italic.fontFamily.bold).toBe(italic.fontFamily.semibold);
+
+    // A slant costs no vertical room, so the metrics are the upright ones exactly.
+    for (const key of Object.keys(upright) as (keyof typeof upright)[]) {
+      expect(italic.type[key].fontSize).toBe(upright[key].fontSize);
+      expect(italic.type[key].lineHeight).toBe(upright[key].lineHeight);
+    }
   });
 
   it('leaves Tibetan on the Latin faces until one is bundled', () => {

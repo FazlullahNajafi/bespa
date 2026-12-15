@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import i18n, {
   LANGUAGE_NAMES,
+  SCRIPT_OF,
   SUPPORTED,
   applyLanguage,
   useTranslation,
@@ -127,6 +128,17 @@ export default function LanguageScreen() {
             <ListRow
               key={lang}
               title={LANGUAGE_NAMES[lang]}
+              /**
+               * Each name drawn in the face that language uses, so the slant on Purgi is
+               * visible before you pick it rather than a surprise after. Only the Latin
+               * pair differ today; Urdu and Tibetan name no family, which is what they
+               * do everywhere else.
+               */
+              titleStyle={
+                SCRIPT_OF[lang] === 'latin' && lang.startsWith('bft')
+                  ? { fontFamily: 'DMSans-SemiBoldItalic' }
+                  : undefined
+              }
               subtitle={note}
               selected={isActive}
               // No leading glyph: `ListRow` already draws a tick on the selected row, and
