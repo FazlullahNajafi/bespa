@@ -40,6 +40,12 @@ export const keys = {
     directory: (villageId: string) => ['village', villageId, 'directory'] as const,
     /** The panchayat's own contact cards, pinned above the directory (spec 03.4). */
     contacts: (villageId: string) => ['village', villageId, 'contacts'] as const,
+    /**
+     * The council seat this village votes in, and who holds it. Keyed by village rather
+     * than globally: two people in one village share the answer, and someone who moves
+     * must not keep the old seat's councillor.
+     */
+    constituency: (villageId: string) => ['village', villageId, 'constituency'] as const,
     places: (villageId: string) => ['village', villageId, 'places'] as const,
     placesPending: (villageId: string) => ['village', villageId, 'places', 'pending'] as const,
     /**

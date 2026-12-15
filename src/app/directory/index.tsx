@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 
 import { useTranslation } from '@/i18n';
 import { Avatar } from '@/components/avatar';
+import { StatusPill } from '@/components/status-pill';
 import { BackLink } from '@/components/back-link';
 import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
@@ -20,6 +21,8 @@ import {
   type DirectoryMember,
 } from '@/api/directory';
 import { useMyAdminUnits, useMyProfile } from '@/api/profile';
+import { useMyConstituency } from '@/api/constituency';
+import { useImageUrls } from '@/api/gallery';
 import { useSession } from '@/store/session';
 import { labelFor } from '@/lib/occupations';
 import { fontFamily, layout, space, type } from '@/theme/tokens';
@@ -58,6 +61,37 @@ export default function DirectoryScreen() {
   const adminUnits = useMyAdminUnits(session?.user.id);
   const members = useDirectory(villageId);
   const contacts = useVillageContacts(villageId);
+  const seat = useMyConstituency(villageId);
+
+  /**
+   * Signed URLs for the faces on this screen, in one place.
+   *
+   * Office holders are the one group whose photograph belongs in a public directory —
+   * it is how you recognise the person you are going to see — so both the councillor and
+   * the village head get one where it exists. A missing or expired object leaves
+   * initials, which is what the avatar has always drawn and reads as a person without a
+   * photo rather than a broken card.
+   */
+  // Read out before the memo: an optional chain in a dependency array is something the
+  // React Compiler refuses to preserve memoisation across.
+  const councillorPhoto = seat.data?.councillor_photo ?? null;
+
+  const photoPaths = useMemo(
+    () => [
+      ...(councillorPhoto ? [councillorPhoto] : []),
+      ...(contacts.data ?? []).flatMap((c) => (c.photo_path ? [c.photo_path] : [])),
+    ],
+    [councillorPhoto, contacts.data],
+  );
+  const photoQueries = useImageUrls(photoPaths);
+
+  // Built on each render rather than memoised: `useQueries` hands back a fresh array
+  // every time, so a memo on it is one the React Compiler cannot preserve, and this is a
+  // handful of entries either way.
+  const photos: Record<string, string | null> = {};
+  photoPaths.forEach((path, i) => {
+    photos[path] = (photoQueries[i]?.data as string | null | undefined) ?? null;
+  });
   const reveal = useMemberContact();
 
 /**
@@ -172,6 +206,62 @@ export default function DirectoryScreen() {
 
       <Text style={[type.display, { color: colors.text }]}>{t('directory.title')}</Text>
 
+      {/* The council seat above the panchayat: the councillor is the office furthest from
+          a villager's reach and the hardest to find a name for, which is exactly why the
+          app should carry it. Absent for most villages — only the Kargil district council
+          is mapped — so it renders nothing rather than an empty state. */}
+      {seat.data ? (
+        <View style={styles.group}>
+          <Text style={[type.caption, styles.heading, { color: colors.textSecondary }]}>
+            {t('directory.council')}
+          </Text>
+          <Card>
+            <View style={styles.row}>
+              <Avatar
+                name={seat.data.councillor_name ?? seat.data.name}
+                size={40}
+                uri={councillorPhoto ? photos[councillorPhoto] : null}
+              />
+              <View style={styles.rowText}>
+                <Text style={[type.bodySmall, styles.name, { color: colors.text }]}>
+                  {seat.data.councillor_name ?? t('directory.seatVacant')}
+                </Text>
+                <Text style={[type.caption, { color: colors.textSecondary }]}>
+                  {t('directory.councilSeat', {
+                    seat: seat.data.name,
+                    council: seat.data.council,
+                  })}
+                  {seat.data.councillor_party ? ` · ${seat.data.councillor_party}` : ''}
+                </Text>
+                {/* Three Kargil seats have no member. Saying so is the point: a resident
+                    of one of them needs to know there is nobody to call, not to be left
+                    wondering why the card looks half-written. */}
+                {seat.data.councillor_name ? null : (
+                  <Text style={[type.caption, { color: colors.textSecondary }]}>
+                    {t('directory.seatVacantWhy')}
+                  </Text>
+                )}
+              </View>
+              {seat.data.councillor_phone ? (
+                <Pressable
+                  onPress={() => void dial(seat.data!.councillor_phone!)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('directory.callName', {
+                    name: seat.data.councillor_name ?? seat.data.name,
+                  })}
+                  style={({ pressed }) => [styles.call, { opacity: pressed ? 0.6 : 1 }]}
+                >
+                  <Icon name="phone" size={18} color={colors.primary} />
+                  <Text style={[type.caption, styles.callText, { color: colors.primary }]}>
+                    {t('directory.call')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </Card>
+        </View>
+      ) : null}
+
       {/* The panchayat's own numbers, pinned above the villagers — these are offices, and
           public within the village by virtue of the office (spec 03.4). */}
       {(contacts.data ?? []).length > 0 ? (
@@ -182,7 +272,7 @@ export default function DirectoryScreen() {
           {(contacts.data ?? []).map((contact) => (
             <Card key={contact.id}>
               <View style={styles.row}>
-                <Avatar name={contact.name} size={40} />
+                <Avatar name={contact.name} size={40} uri={contact.photo_path ? photos[contact.photo_path] : null} />
                 <View style={styles.rowText}>
                   <Text style={[type.bodySmall, styles.name, { color: colors.text }]}>
                     {contact.name}
@@ -190,6 +280,9 @@ export default function DirectoryScreen() {
                   <Text style={[type.caption, { color: colors.textSecondary }]}>
                     {contact.designation}
                   </Text>
+                  {contact.is_head ? (
+                    <StatusPill label={t('directory.headBadge')} tone="neutral" />
+                  ) : null}
                 </View>
                 {contact.phone ? (
                   <Pressable

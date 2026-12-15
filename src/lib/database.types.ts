@@ -161,6 +161,91 @@ export type Database = {
           },
         ]
       }
+      constituencies: {
+        Row: {
+          council: string
+          councillor_name: string | null
+          councillor_party: string | null
+          councillor_phone: string | null
+          councillor_photo: string | null
+          created_at: string
+          id: string
+          name: string
+          number: number
+          reserved_for_women: boolean
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          council: string
+          councillor_name?: string | null
+          councillor_party?: string | null
+          councillor_phone?: string | null
+          councillor_photo?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          number: number
+          reserved_for_women?: boolean
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          council?: string
+          councillor_name?: string | null
+          councillor_party?: string | null
+          councillor_phone?: string | null
+          councillor_photo?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          number?: number
+          reserved_for_women?: boolean
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      constituency_villages: {
+        Row: {
+          constituency_id: string
+          geo_unit_id: string
+          halqa_id: string | null
+        }
+        Insert: {
+          constituency_id: string
+          geo_unit_id: string
+          halqa_id?: string | null
+        }
+        Update: {
+          constituency_id?: string
+          geo_unit_id?: string
+          halqa_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "constituency_villages_constituency_id_fkey"
+            columns: ["constituency_id"]
+            isOneToOne: false
+            referencedRelation: "constituencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constituency_villages_geo_unit_id_fkey"
+            columns: ["geo_unit_id"]
+            isOneToOne: false
+            referencedRelation: "geo_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constituency_villages_halqa_id_fkey"
+            columns: ["halqa_id"]
+            isOneToOne: false
+            referencedRelation: "halqas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_access_log: {
         Row: {
           accessed_at: string
@@ -505,6 +590,38 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "geo_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      halqas: {
+        Row: {
+          constituency_id: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["halqa_kind"]
+          name: string
+        }
+        Insert: {
+          constituency_id: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["halqa_kind"]
+          name: string
+        }
+        Update: {
+          constituency_id?: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["halqa_kind"]
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "halqas_constituency_id_fkey"
+            columns: ["constituency_id"]
+            isOneToOne: false
+            referencedRelation: "constituencies"
             referencedColumns: ["id"]
           },
         ]
@@ -1272,8 +1389,10 @@ export type Database = {
           geo_path: unknown
           geo_unit_id: string
           id: string
+          is_head: boolean
           name: string
           phone: string | null
+          photo_path: string | null
           sort_order: number
           updated_at: string
         }
@@ -1284,8 +1403,10 @@ export type Database = {
           geo_path: unknown
           geo_unit_id: string
           id?: string
+          is_head?: boolean
           name: string
           phone?: string | null
+          photo_path?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -1296,8 +1417,10 @@ export type Database = {
           geo_path?: unknown
           geo_unit_id?: string
           id?: string
+          is_head?: boolean
           name?: string
           phone?: string | null
+          photo_path?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -1618,6 +1741,21 @@ export type Database = {
           type: Database["public"]["Enums"]["geo_type"]
         }[]
       }
+      my_constituency: {
+        Args: never
+        Returns: {
+          council: string
+          councillor_name: string
+          councillor_party: string
+          councillor_phone: string
+          councillor_photo: string
+          halqa: string
+          id: string
+          name: string
+          number: number
+          source: string
+        }[]
+      }
       my_village: { Args: never; Returns: string }
       my_village_path: { Args: never; Returns: unknown }
       my_weather_point: {
@@ -1747,6 +1885,10 @@ export type Database = {
         Args: { geo_unit: string; image_ids: string[] }
         Returns: undefined
       }
+      set_village_head: {
+        Args: { contact: string; photo?: string }
+        Returns: undefined
+      }
       set_village_profile: {
         Args: {
           cover_path?: string
@@ -1847,6 +1989,7 @@ export type Database = {
         | "town"
         | "panchayat"
         | "municipality"
+      halqa_kind: "panchayat" | "municipal_ward"
       issue_status:
         | "submitted"
         | "acknowledged"
@@ -2055,6 +2198,7 @@ export const Constants = {
         "panchayat",
         "municipality",
       ],
+      halqa_kind: ["panchayat", "municipal_ward"],
       issue_status: [
         "submitted",
         "acknowledged",

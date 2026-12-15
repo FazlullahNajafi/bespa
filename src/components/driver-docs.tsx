@@ -232,6 +232,11 @@ export function DriverDocs() {
                   </Text>
                   <Button
                     label={t('driver.digilocker.cta')}
+                    // A locker, for DigiLocker — the mark says where the licence comes
+                    // from in a way the words do not, which is what `leading` is for.
+                    // Not their actual logo: we do not have the asset and would not
+                    // reproduce a government service's brand from memory.
+                    leading={<Icon name="lock" size={20} color={colors.onPrimary} />}
                     loading={digilocker.isPending}
                     onPress={() => void verifyWithDigiLocker()}
                   />
