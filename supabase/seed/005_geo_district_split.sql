@@ -101,3 +101,28 @@ update village_contacts c
   from geo_units g
  where g.id = c.geo_unit_id
    and c.geo_path is distinct from g.path;
+
+-- ---------------------------------------------------------------------------
+-- Rangdum votes in Zanskar, so it sits in Zanskar
+-- ---------------------------------------------------------------------------
+--
+-- The block move above carried whole blocks, and Rangdum is a single village inside
+-- Tai-Suru that the reorganisation treated differently from the block around it. S.O. 299
+-- lists it among LAHDC Zanskar's seat 7, Abran Rangdum — so it votes in Zanskar while
+-- `geo_units` had it in Sankoo, and `constituency_villages` matches a village to a council
+-- only within its own district, deliberately. It had no councillor at all.
+--
+-- Placed in Karsha because its seat-mates are there: Akshow, Himiling, Abran and Ramila
+-- Skyagam share seat 7 with it and all sit in `zanskar.karsha`. The Gazette gives
+-- constituencies and halqas and never revenue blocks, so the block is the one part it
+-- cannot settle; putting Rangdum anywhere else would separate it from the villages it
+-- votes with.
+--
+-- **This belongs in the seed and not in a migration.** `supabase db reset` applies every
+-- migration and only then loads the seeds, so a migration correcting seeded geography
+-- runs before the rows it means to correct exist and silently updates nothing. It was
+-- written as a migration first and did exactly that.
+
+update geo_units
+   set parent_id = (select id from geo_units where path = 'ladakh.zanskar.karsha'::extensions.ltree)
+ where path = 'ladakh.sankoo.taisuru.rangdum'::extensions.ltree;
