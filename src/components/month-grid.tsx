@@ -115,7 +115,13 @@ export const MonthGrid = memo(function MonthGrid({
                 },
               ]}
             >
+              {/* `numberOfLines={1}` on both, and it is not belt and braces. Caught on
+                  the device: 8 December drew its Hijri day as "2" while the
+                  accessibility tree said "27", because the two digits were being
+                  wrapped and the second line fell outside a 52pt cell. A date that
+                  silently loses a digit is worse than one that is merely cramped. */}
               <Text
+                numberOfLines={1}
                 style={[
                   type.bodySmall,
                   styles.gregorian,
@@ -125,6 +131,7 @@ export const MonthGrid = memo(function MonthGrid({
                 {day}
               </Text>
               <Text
+                numberOfLines={1}
                 style={[
                   type.caption,
                   styles.hijri,
@@ -167,6 +174,8 @@ const styles = StyleSheet.create({
   cell: { width: `${100 / 7}%`, height: 52, alignItems: 'center', justifyContent: 'center' },
   day: { borderRadius: radius.card, borderWidth: 1.5 },
   gregorian: { fontFamily: fontFamily.semibold, lineHeight: 18 },
-  hijri: { lineHeight: 13 },
+  // `includeFontPadding: false` removes Android's extra ascent/descent box, which is what
+  // made two digits at 12pt need more room than the cell had.
+  hijri: { lineHeight: 13, includeFontPadding: false },
   dot: { width: 5, height: 5, borderRadius: 2.5, marginTop: 2 },
 });
