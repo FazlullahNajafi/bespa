@@ -79,7 +79,12 @@ select is(
          from geo_units g where g.path operator(extensions.<@) d.path and g.id <> d.id
      ) c
     where d.type = 'district'),
-  array['Drass:2/19', 'Kargil:6/50', 'Sankoo:4/36', 'Zanskar:3/25'],
+  -- Sankoo 4/35 and Zanskar 3/26, not 4/36 and 3/25: Rangdum moved on 2026-12-15. S.O.
+  -- 299 lists it among LAHDC Zanskar's seat 7, so it votes in Zanskar while `geo_units`
+  -- had it in Sankoo's Tai-Suru block, and the constituency join — which matches a
+  -- village to a council only within its own district — could give it no councillor at
+  -- all. `seed/005` carries the move and its reasoning.
+  array['Drass:2/19', 'Kargil:6/50', 'Sankoo:4/35', 'Zanskar:3/26'],
   'each district holds the blocks and places the source list gives it');
 
 select * from finish();

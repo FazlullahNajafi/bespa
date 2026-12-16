@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
+import { toErrorCode, type ErrorCode } from '@/lib/errors';
+import { registerHandler, submit } from '@/lib/outbox';
 import { keys } from './keys';
 
 /**
@@ -111,5 +113,151 @@ export function eventsOn(events: VillageEvent[], date: Date): VillageEvent[] {
     const end = event.ends_on ? new Date(`${event.ends_on}T00:00:00`) : start;
     const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return day >= start && day <= end;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Writing
+// ---------------------------------------------------------------------------
+
+export type EventDraft = {
+  geoUnitId: string;
+  title: string;
+  description: string | null;
+  category: EventCategory;
+  /** ISO date. */
+  startsOn: string;
+  /** ISO date, or null for a single day. */
+  endsOn: string | null;
+  followsHijri: boolean;
+  /** Stable across retries, so a queued event cannot be published twice. */
+  draftId: string;
+};
+
+const PUBLISH_EVENT = 'publish_event';
+
+/**
+ * Through the outbox like every other mutation, online or not (spec 10.3).
+ *
+ * It matters more here than it looks: an admin adding next month's festivals is doing it
+ * sitting somewhere, often with one bar, and a form that loses its contents because the
+ * request failed is a form nobody fills in twice.
+ *
+ * Registered at module load rather than in the hook, so an event written with no signal
+ * still sends on the next cold start that finds one.
+ */
+registerHandler<EventDraft, string>(PUBLISH_EVENT, async (draft) => {
+  const { data, error } = await supabase.rpc('publish_event', {
+    geo_unit: draft.geoUnitId,
+    title: draft.title,
+    starts_on: draft.startsOn,
+    category: draft.category,
+    description: draft.description ?? undefined,
+    ends_on: draft.endsOn ?? undefined,
+    follows_hijri: draft.followsHijri,
+  });
+  if (error) throw error;
+  return data as string;
+});
+
+export type WriteResult =
+  | { ok: true }
+  | { ok: false; code: ErrorCode }
+  /** Offline: written to the outbox, and it will send. */
+  | { ok: false; queued: true };
+
+export function usePublishEvent() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (draft: EventDraft): Promise<WriteResult> => {
+      const result = await submit<string>({
+        kind: PUBLISH_EVENT,
+        payload: draft,
+        idempotencyKey: `${PUBLISH_EVENT}:${draft.draftId}`,
+      });
+
+      if (result.status === 'done') return { ok: true };
+      if (result.status === 'queued') return { ok: false, queued: true };
+      return { ok: false, code: result.code };
+    },
+    // Every month is cached separately under the village, so one broad invalidation
+    // covers the month written to and the ones a multi-day event spills into.
+    onSuccess: (result) => {
+      if (result.ok) void client.invalidateQueries({ queryKey: ['village'] });
+    },
+  });
+}
+
+export function useWithdrawEvent() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string): Promise<WriteResult> => {
+      const { error } = await supabase.rpc('withdraw_event', { event: id });
+      if (error) return { ok: false, code: toErrorCode(error) };
+      return { ok: true };
+    },
+    onSuccess: (result) => {
+      if (result.ok) void client.invalidateQueries({ queryKey: ['village'] });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The correction
+// ---------------------------------------------------------------------------
+
+export type OffsetEntry = {
+  offset_days: number;
+  set_by_name: string | null;
+  set_at: string;
+  note: string | null;
+};
+
+/** Who has set this district's correction, and when. Readable by anyone signed in. */
+export function useOffsetHistory(unitId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['hijriOffsetHistory', unitId ?? ''],
+    enabled: Boolean(unitId),
+    staleTime: 1000 * 60,
+    queryFn: async (): Promise<OffsetEntry[]> => {
+      const { data, error } = await supabase.rpc('hijri_offset_history', { unit: unitId! });
+      if (error) throw error;
+      return (data ?? []) as OffsetEntry[];
+    },
+  });
+}
+
+/**
+ * Direct rather than queued, unlike everything else here.
+ *
+ * The caller is an admin who has just sighted the moon and needs to know the correction
+ * took — "queued" is not an answer when the question is what date the whole village sees
+ * tomorrow morning. The same reasoning the driver documents follow.
+ */
+export function useSetHijriOffset() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: {
+      unitId: string;
+      days: number;
+      note?: string;
+    }): Promise<WriteResult> => {
+      const { error } = await supabase.rpc('set_hijri_offset', {
+        unit: args.unitId,
+        days: args.days,
+        why: args.note?.trim() || undefined,
+      });
+      if (error) return { ok: false, code: toErrorCode(error) };
+      return { ok: true };
+    },
+    onSuccess: (result) => {
+      if (!result.ok) return;
+      // The offset moves every date in every month, so nothing cached survives it.
+      void client.invalidateQueries({ queryKey: ['village'] });
+      void client.invalidateQueries({ queryKey: ['hijriOffsetHistory'] });
+    },
   });
 }

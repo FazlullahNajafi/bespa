@@ -1855,6 +1855,15 @@ export type Database = {
         Args: { r: Database["public"]["Enums"]["user_role"] }
         Returns: boolean
       }
+      hijri_offset_history: {
+        Args: { unit: string }
+        Returns: {
+          note: string
+          offset_days: number
+          set_at: string
+          set_by_name: string
+        }[]
+      }
       hold_seats: {
         Args: { seat_nos: number[]; trip: string }
         Returns: number[]
@@ -1953,6 +1962,18 @@ export type Database = {
           id: string
           name_en: string
         }[]
+      }
+      publish_event: {
+        Args: {
+          category: Database["public"]["Enums"]["event_category"]
+          description?: string
+          ends_on?: string
+          follows_hijri?: boolean
+          geo_unit: string
+          starts_on: string
+          title: string
+        }
+        Returns: string
       }
       publish_notice: {
         Args: {
@@ -2128,6 +2149,7 @@ export type Database = {
           name_en: string
         }[]
       }
+      withdraw_event: { Args: { event: string }; Returns: undefined }
       withdraw_gallery_image: { Args: { image_id: string }; Returns: string }
       withdraw_place: { Args: { place_id: string }; Returns: string[] }
     }

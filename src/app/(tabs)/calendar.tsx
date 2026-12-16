@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
 import { MonthGrid } from '@/components/month-grid';
 import { Screen } from '@/components/screen';
 import { StatusPill } from '@/components/status-pill';
 import { daysWithEvents, eventsOn, useHijriOffset, useMonthEvents } from '@/api/calendar';
-import { useMyProfile } from '@/api/profile';
+import { useMyAdminUnits, useMyProfile } from '@/api/profile';
 import { useSession } from '@/store/session';
 import { formatHijri, toHijri } from '@/lib/hijri';
 import { fontFamily, space, type } from '@/theme/tokens';
@@ -33,6 +35,7 @@ import { useColors } from '@/theme/use-scheme';
 export default function CalendarScreen() {
   const { t } = useTranslation();
   const colors = useColors();
+  const router = useRouter();
 
   const { session } = useSession();
   const profile = useMyProfile(session?.user.id);
@@ -43,6 +46,9 @@ export default function CalendarScreen() {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selected, setSelected] = useState(() => new Date());
+
+  const adminUnits = useMyAdminUnits(session?.user.id);
+  const canManage = (adminUnits.data ?? []).length > 0;
 
   const offset = useHijriOffset(villageId);
   const events = useMonthEvents(villageId, month);
@@ -59,7 +65,19 @@ export default function CalendarScreen() {
   const selectedHijri = formatHijri(toHijri(selected, offsetDays));
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        // Only for someone who administers somewhere. A row that leads to a refusal is
+        // worse than no row (spec 01.8 #4), and `admins_geo` would refuse anyway.
+        canManage ? (
+          <Button
+            label={t('calendar.add')}
+            onPress={() => router.push('/calendar/new')}
+            accessibilityHint={t('calendar.addHint')}
+          />
+        ) : undefined
+      }
+    >
       <Text style={[type.display, { color: colors.text }]}>{t('calendar.title')}</Text>
 
       <Card>
@@ -104,6 +122,14 @@ export default function CalendarScreen() {
           <Text style={[type.caption, styles.offset, { color: colors.textSecondary }]}>
             {t('calendar.offsetNote', { days: Math.abs(offsetDays) })}
           </Text>
+        ) : null}
+
+        {canManage ? (
+          <Button
+            label={t('calendar.offsetTitle')}
+            variant="ghost"
+            onPress={() => router.push('/calendar/offset')}
+          />
         ) : null}
       </Card>
 

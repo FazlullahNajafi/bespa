@@ -128,9 +128,9 @@
     "category": {
       "religious_islamic": "Islamic",
       "religious_buddhist": "Buddhist",
-      "cultural_local": "Local",
+      "cultural_local": "Local festival",
       "national": "National",
-      "civic_local": "Village"
+      "civic_local": "Village affairs"
     },
     "weekday": {
       "0": "Sun",
@@ -140,7 +140,37 @@
       "4": "Thu",
       "5": "Fri",
       "6": "Sat"
-    }
+    },
+    "add": "Add something",
+    "addHint": "A festival, a meeting, a camp",
+    "newTitle": "Add to the calendar",
+    "what": "What is it?",
+    "whatHint": "Muharram procession, vaccination camp",
+    "moreDetail": "Anything more people should know",
+    "whichDay": "Which day?",
+    "howLong": "How long?",
+    "days": "{{count}} day",
+    "days_other": "{{count}} days",
+    "hijriSwitch": "This moves with the Hijri year",
+    "hijriSwitchHint": "Tick it for Eid, Muharram, Ramadan — anything whose date moves about eleven days each year.",
+    "publish": "Add it",
+    "added": "Added to the calendar.",
+    "needTitle": "Say what it is.",
+    "remove": "Remove",
+    "removed": "Removed.",
+    "offsetTitle": "Hijri date correction",
+    "offsetIntro": "The calculated Hijri date can be a day or two out from the one sighted here. Set the difference and every date in the app follows.",
+    "offsetFor": "For {{place}}",
+    "offsetCurrent": "Now: {{days}}",
+    "offsetNone": "No correction",
+    "offsetWhy": "Why? (who sighted it, or which announcement)",
+    "offsetSave": "Set it",
+    "offsetSaved": "Set. Every date has moved.",
+    "offsetHistory": "Changes so far",
+    "offsetBy": "{{name}} · {{when}}",
+    "offsetNobody": "Nobody has set one yet.",
+    "offsetExample": "Today would be {{date}}",
+    "whatKind": "What kind?"
   },
   "weather": {
     "clear": "Clear",
