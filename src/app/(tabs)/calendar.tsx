@@ -1,6 +1,166 @@
-import { ScreenStub } from '@/components/screen-stub';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-/** Calendar — built in Phase 2 (spec 09.1). */
+import { useTranslation } from '@/i18n';
+import { Card } from '@/components/card';
+import { Icon } from '@/components/icon';
+import { MonthGrid } from '@/components/month-grid';
+import { Screen } from '@/components/screen';
+import { StatusPill } from '@/components/status-pill';
+import { daysWithEvents, eventsOn, useHijriOffset, useMonthEvents } from '@/api/calendar';
+import { useMyProfile } from '@/api/profile';
+import { useSession } from '@/store/session';
+import { formatHijri, toHijri } from '@/lib/hijri';
+import { fontFamily, space, type } from '@/theme/tokens';
+import { useColors } from '@/theme/use-scheme';
+
+/**
+ * The dual calendar (spec 05.1).
+ *
+ * A month at a time, with the day's events beneath it. The Hijri date is shown for the
+ * selected day in full — `12 Rajab 1448` — and as a bare number in every cell, because
+ * the number is what people scan for and the month name is what they need once.
+ *
+ * **Every Hijri date here is corrected before it is drawn.** `my_hijri_offset()` carries
+ * the district's −2…+2 day correction, set after the moon is sighted, and spec 05.2 is
+ * clear that without it the app prints a date nobody in the valley keeps. The correction
+ * is stated on the screen rather than applied invisibly: a reader who disagrees with the
+ * date should be able to see that an offset is in force and that it has an author.
+ *
+ * There is no composer yet, so this screen reads and does not write. It renders empty
+ * rather than inventing anything (spec 01.8 #4).
+ */
 export default function CalendarScreen() {
-  return <ScreenStub title="Calendar" />;
+  const { t } = useTranslation();
+  const colors = useColors();
+
+  const { session } = useSession();
+  const profile = useMyProfile(session?.user.id);
+  const villageId = profile.data?.village_id ?? null;
+
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selected, setSelected] = useState(() => new Date());
+
+  const offset = useHijriOffset(villageId);
+  const events = useMonthEvents(villageId, month);
+
+  const offsetDays = offset.data ?? 0;
+  const all = useMemo(() => events.data ?? [], [events.data]);
+  const marked = useMemo(() => daysWithEvents(all, month), [all, month]);
+  const onSelectedDay = useMemo(() => eventsOn(all, selected), [all, selected]);
+
+  const shift = (by: number) =>
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + by, 1));
+
+  const monthLabel = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const selectedHijri = formatHijri(toHijri(selected, offsetDays));
+
+  return (
+    <Screen>
+      <Text style={[type.display, { color: colors.text }]}>{t('calendar.title')}</Text>
+
+      <Card>
+        <View style={styles.monthBar}>
+          <Pressable
+            onPress={() => shift(-1)}
+            accessibilityRole="button"
+            accessibilityLabel={monthLabel}
+            style={({ pressed }) => [styles.arrow, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Icon name="back" size={20} color={colors.primary} />
+          </Pressable>
+
+          <View style={styles.monthText}>
+            <Text style={[type.h2, styles.bold, { color: colors.text }]}>{monthLabel}</Text>
+            <Text style={[type.caption, { color: colors.textSecondary }]}>
+              {formatHijri(toHijri(new Date(month.getFullYear(), month.getMonth(), 15), offsetDays))}
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={() => shift(1)}
+            accessibilityRole="button"
+            accessibilityLabel={monthLabel}
+            style={({ pressed }) => [styles.arrow, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Icon name="arrow" size={20} color={colors.primary} />
+          </Pressable>
+        </View>
+
+        <MonthGrid
+          month={month}
+          selected={selected}
+          marked={marked}
+          offsetDays={offsetDays}
+          onSelect={setSelected}
+        />
+
+        {/* Said out loud rather than applied silently. A date a reader disagrees with
+            should show that a correction is in force, and that someone set it. */}
+        {offsetDays !== 0 ? (
+          <Text style={[type.caption, styles.offset, { color: colors.textSecondary }]}>
+            {t('calendar.offsetNote', { days: Math.abs(offsetDays) })}
+          </Text>
+        ) : null}
+      </Card>
+
+      <Text style={[type.bodySmall, styles.dayHeading, { color: colors.text }]}>
+        {selected.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })} · {selectedHijri}
+      </Text>
+
+      {onSelectedDay.length === 0 ? (
+        <Text style={[type.bodySmall, { color: colors.textSecondary }]}>
+          {t(marked.size === 0 ? 'calendar.nothingMonth' : 'calendar.nothingToday')}
+        </Text>
+      ) : (
+        onSelectedDay.map((event) => (
+          <Card key={event.id}>
+            <View style={styles.eventTop}>
+              <Text style={[type.body, styles.bold, styles.grow, { color: colors.text }]}>
+                {event.title}
+              </Text>
+              <StatusPill label={t(`calendar.category.${event.category}`)} tone="neutral" />
+            </View>
+
+            {event.ends_on && event.ends_on !== event.starts_on ? (
+              <Text style={[type.caption, { color: colors.textSecondary }]}>
+                {t('calendar.multiDay', {
+                  from: formatHijri(toHijri(new Date(`${event.starts_on}T00:00:00`), offsetDays)),
+                  to: formatHijri(toHijri(new Date(`${event.ends_on}T00:00:00`), offsetDays)),
+                })}
+              </Text>
+            ) : null}
+
+            {event.description ? (
+              <Text style={[type.bodySmall, { color: colors.textSecondary }]}>
+                {event.description}
+              </Text>
+            ) : null}
+
+            {/* Why this date will not be the same next year. Without it, an eleven-day
+                move looks like somebody mistyped it. */}
+            {event.follows_hijri ? (
+              <Text style={[type.caption, { color: colors.textSecondary }]}>
+                {t('calendar.followsHijri')}
+              </Text>
+            ) : null}
+          </Card>
+        ))
+      )}
+    </Screen>
+  );
 }
+
+const styles = StyleSheet.create({
+  monthBar: { flexDirection: 'row', alignItems: 'center', paddingBottom: space.sm },
+  monthText: { flex: 1, alignItems: 'center' },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bold: { fontFamily: fontFamily.semibold, fontWeight: '600' },
+  grow: { flex: 1 },
+  offset: { paddingTop: space.sm, textAlign: 'center' },
+  dayHeading: { fontFamily: fontFamily.semibold, fontWeight: '600', paddingTop: space.sm },
+  eventTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+});

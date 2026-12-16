@@ -114,6 +114,34 @@
     "noActivity": "Nothing from your village yet. Notices and events will appear here.",
     "notices": "Notices"
   },
+  "calendar": {
+    "title": "Calendar",
+    "today": "Today",
+    "nothingToday": "Nothing on this day.",
+    "nothingMonth": "Nothing in this month yet.",
+    "monthEvents": "{{count}} day has something",
+    "monthEvents_other": "{{count}} days have something",
+    "multiDay": "{{from}} to {{to}}",
+    "followsHijri": "Moves with the Hijri year",
+    "offsetNote": "Hijri dates here are corrected by {{days}} day for this district.",
+    "offsetNote_other": "Hijri dates here are corrected by {{days}} days for this district.",
+    "category": {
+      "religious_islamic": "Islamic",
+      "religious_buddhist": "Buddhist",
+      "cultural_local": "Local",
+      "national": "National",
+      "civic_local": "Village"
+    },
+    "weekday": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    }
+  },
   "weather": {
     "clear": "Clear",
     "cloudy": "Cloudy",

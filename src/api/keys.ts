@@ -46,6 +46,18 @@ export const keys = {
      * must not keep the old seat's councillor.
      */
     constituency: (villageId: string) => ['village', villageId, 'constituency'] as const,
+    /**
+     * Events for one month, keyed by the month rather than the year: the calendar is
+     * swiped through a month at a time and each is cached on its own, so going back to
+     * last month is instant and going forward fetches only what is new.
+     */
+    events: (villageId: string, month: string) =>
+      ['village', villageId, 'events', month] as const,
+    /**
+     * The district's Hijri correction. Not keyed by month — it is one number for a place
+     * and changing it must invalidate every month at once, which the hierarchy does.
+     */
+    hijriOffset: (villageId: string) => ['village', villageId, 'hijriOffset'] as const,
     places: (villageId: string) => ['village', villageId, 'places'] as const,
     placesPending: (villageId: string) => ['village', villageId, 'places', 'pending'] as const,
     /**

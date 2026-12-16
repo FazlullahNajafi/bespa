@@ -167,9 +167,14 @@ alter table hijri_offset_log enable row level security;
 
 -- Same containment rule as notices: a village sees its own events and everything
 -- published above it.
+-- `operator(extensions.<@)`, not a bare `<@`. A policy carries no `search_path`, and
+-- ltree's operators live in the `extensions` schema, so the bare form resolves on this
+-- machine and fails on the hosted project with "operator does not exist". Both other
+-- containment policies here are written the same way, for the same reason.
 create policy events_readable on events
   for select to authenticated
-  using (my_village_path() is not null and my_village_path() <@ geo_path);
+  using (my_village_path() is not null
+         and my_village_path() operator(extensions.<@) geo_path);
 
 create policy hijri_offsets_readable on hijri_offsets
   for select to authenticated using (true);

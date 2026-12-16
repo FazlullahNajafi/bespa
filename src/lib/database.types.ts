@@ -457,6 +457,73 @@ export type Database = {
           },
         ]
       }
+      events: {
+        Row: {
+          category: Database["public"]["Enums"]["event_category"]
+          created_at: string
+          created_by: string | null
+          description: string | null
+          ends_on: string | null
+          follows_hijri: boolean
+          geo_path: unknown
+          geo_unit_id: string
+          id: string
+          starts_on: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["event_category"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_on?: string | null
+          follows_hijri?: boolean
+          geo_path: unknown
+          geo_unit_id: string
+          id?: string
+          starts_on: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["event_category"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_on?: string | null
+          follows_hijri?: boolean
+          geo_path?: unknown
+          geo_unit_id?: string
+          id?: string
+          starts_on?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "directory_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_geo_unit_id_fkey"
+            columns: ["geo_unit_id"]
+            isOneToOne: false
+            referencedRelation: "geo_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gallery_images: {
         Row: {
           banner_position: number | null
@@ -622,6 +689,101 @@ export type Database = {
             columns: ["constituency_id"]
             isOneToOne: false
             referencedRelation: "constituencies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hijri_offset_log: {
+        Row: {
+          geo_unit_id: string
+          id: string
+          note: string | null
+          offset_days: number
+          set_at: string
+          set_by: string | null
+        }
+        Insert: {
+          geo_unit_id: string
+          id?: string
+          note?: string | null
+          offset_days: number
+          set_at?: string
+          set_by?: string | null
+        }
+        Update: {
+          geo_unit_id?: string
+          id?: string
+          note?: string | null
+          offset_days?: number
+          set_at?: string
+          set_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hijri_offset_log_geo_unit_id_fkey"
+            columns: ["geo_unit_id"]
+            isOneToOne: false
+            referencedRelation: "geo_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hijri_offset_log_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "directory_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hijri_offset_log_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hijri_offsets: {
+        Row: {
+          geo_unit_id: string
+          note: string | null
+          offset_days: number
+          set_at: string
+          set_by: string | null
+        }
+        Insert: {
+          geo_unit_id: string
+          note?: string | null
+          offset_days?: number
+          set_at?: string
+          set_by?: string | null
+        }
+        Update: {
+          geo_unit_id?: string
+          note?: string | null
+          offset_days?: number
+          set_at?: string
+          set_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hijri_offsets_geo_unit_id_fkey"
+            columns: ["geo_unit_id"]
+            isOneToOne: true
+            referencedRelation: "geo_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hijri_offsets_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "directory_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hijri_offsets_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1756,6 +1918,7 @@ export type Database = {
           source: string
         }[]
       }
+      my_hijri_offset: { Args: never; Returns: number }
       my_village: { Args: never; Returns: string }
       my_village_path: { Args: never; Returns: unknown }
       my_weather_point: {
@@ -1861,6 +2024,10 @@ export type Database = {
           image_id: string
           new_kind: Database["public"]["Enums"]["gallery_kind"]
         }
+        Returns: undefined
+      }
+      set_hijri_offset: {
+        Args: { days: number; unit: string; why?: string }
         Returns: undefined
       }
       set_live_seats: {
