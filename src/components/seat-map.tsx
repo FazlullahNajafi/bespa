@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react
 import { useTranslation } from '@/i18n';
 import { Icon } from '@/components/icon';
 import { seatTakeable, type TripSeat, type VehicleType } from '@/api/rides';
-import { bodyOf, columnsIn, layoutFor, type Slot } from '@/lib/seat-layout';
+import { bodyOf, columnsIn, layoutFor, type SeatFacing, type Slot } from '@/lib/seat-layout';
 import { VehicleBody, noseRoomFor } from '@/components/vehicle-body';
 import { useNow } from '@/lib/use-now';
 import { fontFamily, space, type } from '@/theme/tokens';
@@ -80,8 +80,23 @@ export function SeatMap({
     if (width !== box.width || height !== box.height) setBox({ width, height });
   };
 
-  function Backrest({ colour }: { colour: string }) {
-    return <View style={[styles.backrest, { backgroundColor: colour }]} />;
+  /**
+   * The backrest, and which end of the seat it sits at.
+   *
+   * This is the whole signal for which way a seat faces, and it is the right one: from
+   * above, a seat *is* its backrest. Rotating the glyph outright would turn the seat
+   * number upside down, so the parts move and the number stays readable.
+   */
+  function Backrest({ colour, facing }: { colour: string; facing: SeatFacing }) {
+    return (
+      <View
+        style={[
+          styles.backrest,
+          facing === 'backward' ? styles.backrestFlipped : styles.backrestTop,
+          { backgroundColor: colour },
+        ]}
+      />
+    );
   }
 
   function renderSlot(slot: Slot, key: string) {
@@ -94,12 +109,13 @@ export function SeatMap({
           style={[
             styles.slot,
             styles.seatShape,
+            styles.seatUpright,
             styles.driver,
             { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
           ]}
           accessibilityLabel={t('rides.driverSeat')}
         >
-          <Backrest colour={colors.border} />
+          <Backrest colour={colors.border} facing="forward" />
           <Icon name="steering" size={20} color={colors.textSecondary} />
         </View>
       );
@@ -116,6 +132,7 @@ export function SeatMap({
           style={[
             styles.slot,
             styles.seatShape,
+            slot.facing === 'backward' ? styles.seatFlipped : styles.seatUpright,
             {
               backgroundColor: colors.surfaceAlt,
               borderColor: colors.borderSoft,
@@ -123,7 +140,7 @@ export function SeatMap({
             },
           ]}
         >
-          <Backrest colour={colors.borderSoft} />
+          <Backrest colour={colors.borderSoft} facing={slot.facing} />
           <Icon name="close" size={13} color={colors.textFaint} />
         </View>
       );
@@ -170,9 +187,16 @@ export function SeatMap({
           position: t(`rides.seatPosition.${slot.position}`),
           state: t(`rides.seatState.${stateKey}`),
         })}
+        // Appended rather than folded into `seatLabel`, so the four translated strings
+        // that sentence is built from do not all need a new clause for a case only one
+        // vehicle has.
+        accessibilityHint={
+          slot.facing === 'backward' ? t('rides.seatFacing.backward') : undefined
+        }
         style={({ pressed }) => [
           styles.slot,
           styles.seatShape,
+          slot.facing === 'backward' ? styles.seatFlipped : styles.seatUpright,
           {
             backgroundColor: background,
             borderColor: isSelected ? colors.primary : colors.border,
@@ -180,10 +204,15 @@ export function SeatMap({
           },
         ]}
       >
-        <Backrest colour={isSelected ? colors.onPrimary : colors.border} />
+        <Backrest colour={isSelected ? colors.onPrimary : colors.border} facing={slot.facing} />
 
         {slot.position === 'window' ? (
-          <View style={styles.windowMark}>
+          <View
+            style={[
+              styles.windowMark,
+              slot.facing === 'backward' ? styles.windowMarkFlipped : styles.windowMarkTop,
+            ]}
+          >
             <Icon name="window-seat" size={10} color={foreground} />
           </View>
         ) : null}
@@ -225,6 +254,17 @@ export function SeatMap({
       <Text style={[type.caption, styles.caption, { color: colors.textSecondary }]}>
         {t(`rides.shape.${body}`)}
       </Text>
+
+      {/* Said in words as well as drawn. A flipped backrest is the honest picture but a
+          quiet one, and which way you ride is not a detail — facing backwards down the
+          Zoji La is the difference between a journey and four hours of nausea. Rendered
+          off the layout rather than off the vehicle type, so it cannot go on claiming
+          this after the layout stops doing it. */}
+      {rows.some((row) => row.some((s) => s.kind === 'seat' && s.facing === 'backward')) ? (
+        <Text style={[type.caption, styles.caption, { color: colors.textSecondary }]}>
+          {t('rides.facingNote')}
+        </Text>
+      ) : null}
 
       <View style={styles.legend}>
         {(['free', 'yours', 'beingTaken', 'taken'] as const).map((state) => (
@@ -275,24 +315,33 @@ const styles = StyleSheet.create({
   slot: { width: SLOT, height: SLOT },
   seatShape: {
     borderWidth: 1.5,
-    // Square-ish cushion, rounded shoulders: a seat, not a key.
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Square-ish cushion, rounded shoulders: a seat, not a key. A seat facing backwards is
+  // the same glyph turned over — shoulders at the bottom, cushion at the top — which is
+  // what it looks like from above and the only honest way to draw it.
+  seatUpright: {
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     borderBottomLeftRadius: 7,
     borderBottomRightRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
     paddingTop: 7,
   },
-  driver: {},
-  backrest: {
-    position: 'absolute',
-    top: 4,
-    width: '55%',
-    height: 3,
-    borderRadius: 2,
+  seatFlipped: {
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    paddingBottom: 7,
   },
-  windowMark: { position: 'absolute', bottom: 3, left: 4, opacity: 0.75 },
+  driver: {},
+  backrest: { position: 'absolute', width: '55%', height: 3, borderRadius: 2 },
+  backrestTop: { top: 4 },
+  backrestFlipped: { bottom: 4 },
+  windowMark: { position: 'absolute', left: 4, opacity: 0.75 },
+  windowMarkTop: { bottom: 3 },
+  windowMarkFlipped: { top: 3 },
   number: { fontFamily: fontFamily.semibold, fontWeight: '600' },
   caption: { textAlign: 'center', paddingTop: space.xs },
   legend: {

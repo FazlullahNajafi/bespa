@@ -825,7 +825,11 @@
     "tripNote": "Anything to tell passengers?",
     "tripNoteHint": "Optional. For example: I can collect you from your house in town.",
     "seatNotForSale": "Seat {{number}}, not for sale on this trip",
-    "confirmNeeds": "Add your phone number and where to pick you up."
+    "confirmNeeds": "Add your phone number and where to pick you up.",
+    "seatFacing": {
+      "backward": "This seat faces backwards."
+    },
+    "facingNote": "The middle three seats face backwards, towards the seats behind them."
   },
   "driver": {
     "title": "Confirm you drive a taxi",

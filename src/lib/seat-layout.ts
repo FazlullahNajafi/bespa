@@ -28,8 +28,22 @@ import type { VehicleType } from '@/api/rides';
 
 export type SeatPosition = 'window' | 'middle' | 'aisle';
 
+/**
+ * Which way a seat points.
+ *
+ * Almost always forward, and in an Omni the middle bench is turned round to face the
+ * back one, so six passengers travel looking at each other. Confirmed 2026-12-17 as how
+ * Kargil runs that vehicle — and only that vehicle: an Eeco is the same size and does
+ * not do it, so this is a fact about local practice rather than about vans.
+ *
+ * It belongs on screen because it decides whether a seat is one you want. Facing
+ * backwards over a mountain road is the difference between a journey and four hours of
+ * nausea, and it is the first thing anyone asks about before they pick.
+ */
+export type SeatFacing = 'forward' | 'backward';
+
 export type Slot =
-  | { kind: 'seat'; seatNo: number; position: SeatPosition }
+  | { kind: 'seat'; seatNo: number; position: SeatPosition; facing: SeatFacing }
   | { kind: 'driver' }
   /** The gangway. Rendered as empty space, not as a seat. */
   | { kind: 'gap' };
@@ -122,6 +136,11 @@ export function layoutFor(type: VehicleType, seats: number): Slot[][] {
   const shape = shapeOf(type);
   const { perRow, aisleAfter } = PLAN[shape];
 
+  // The Omni's middle bench is turned round to face the back one. Named rather than
+  // derived: it is not a consequence of the vehicle being a van — an Eeco is the same
+  // size and runs everything forward — so there is nothing to infer it from.
+  const facesBackward = (rowIndex: number) => type === 'omni' && rowIndex === 1;
+
   const rows: Slot[][] = [];
   let next = 1;
 
@@ -131,7 +150,8 @@ export function layoutFor(type: VehicleType, seats: number): Slot[][] {
     rows.push([{ kind: 'gap' }, { kind: 'gap' }, { kind: 'gap' }, { kind: 'driver' }]);
   } else {
     rows.push([
-      { kind: 'seat', seatNo: next++, position: 'window' },
+      // The front passenger always faces forward, whatever the bench behind him does.
+      { kind: 'seat', seatNo: next++, position: 'window', facing: 'forward' },
       { kind: 'gap' },
       { kind: 'driver' },
     ]);
@@ -139,6 +159,7 @@ export function layoutFor(type: VehicleType, seats: number): Slot[][] {
 
   while (next <= seats) {
     const row: Slot[] = [];
+    const facing: SeatFacing = facesBackward(rows.length) ? 'backward' : 'forward';
     for (let i = 0; i < perRow; i += 1) {
       if (aisleAfter !== null && i === aisleAfter) row.push({ kind: 'gap' });
       if (next > seats) {
@@ -150,6 +171,7 @@ export function layoutFor(type: VehicleType, seats: number): Slot[][] {
           kind: 'seat',
           seatNo: next++,
           position: positionIn(i, perRow, aisleAfter),
+          facing,
         });
       }
     }

@@ -121,3 +121,41 @@ describe('bodyOf', () => {
     expect(bodyOf('other')).toBe('car');
   });
 });
+
+describe('which way a seat faces', () => {
+  /** The seats in a row that are turned round. */
+  function backward(row: Slot[]): number[] {
+    return row.flatMap((s) => (s.kind === 'seat' && s.facing === 'backward' ? [s.seatNo] : []));
+  }
+
+  it('turns the Omni middle bench round to face the one behind it', () => {
+    const rows = layoutFor('omni', 7);
+    expect(backward(rows[1])).toEqual([2, 3, 4]);
+    // Which only means anything because the row behind still faces forward: the point
+    // is six people looking at each other, not everybody facing the back door.
+    expect(backward(rows[2])).toEqual([]);
+  });
+
+  it('leaves the front passenger alone', () => {
+    // He sits beside the driver. Whatever the bench behind does, he faces the road.
+    const rows = layoutFor('omni', 7);
+    expect(backward(rows[0])).toEqual([]);
+  });
+
+  it('does it for the Omni and nothing else', () => {
+    // Confirmed 2026-12-17: Kargil runs the Omni this way and does not run an Eeco this
+    // way, though the two are the same size and the same shape. So it is a fact about
+    // the vehicle, with nothing to derive it from — which is exactly why it is easy to
+    // "tidy up" into `bodyOf` later and get wrong.
+    for (const type of ['eeco', 'tempo_traveller', 'innova', 'xylo', 'bus_large', 'other'] as const) {
+      const rows = layoutFor(type, 9);
+      expect(rows.flatMap(backward)).toEqual([]);
+    }
+  });
+
+  it('keeps a short Omni consistent when the back row is part empty', () => {
+    const rows = layoutFor('omni', 5);
+    expect(backward(rows[1])).toEqual([2, 3, 4]);
+    expect(rows[2].filter((s) => s.kind === 'seat')).toHaveLength(1);
+  });
+});
