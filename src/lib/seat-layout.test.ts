@@ -1,4 +1,4 @@
-import { columnsIn, layoutFor, shapeOf, type Slot } from './seat-layout';
+import { bodyOf, columnsIn, layoutFor, shapeOf, type Slot } from './seat-layout';
 
 /** The seat numbers in a row, in order, ignoring gaps and the driver. */
 function seatsIn(row: Slot[]): number[] {
@@ -94,5 +94,30 @@ describe('shapeOf', () => {
     expect(shapeOf('tempo_traveller')).toBe('van');
     expect(shapeOf('bus_small')).toBe('bus');
     expect(shapeOf('bus_large')).toBe('bus');
+  });
+});
+
+describe('bodyOf', () => {
+  it('draws a van as a van even where it seats like a car', () => {
+    // The pair that matters. An Omni and an Eeco seat three across with no gangway, so
+    // their *plan* is the car plan — and they are vans, cab-over, with the driver on the
+    // front axle and no bonnet in front of him. Both answers are right at once, which is
+    // why there are two functions.
+    expect(shapeOf('omni')).toBe('car');
+    expect(bodyOf('omni')).toBe('van');
+    expect(shapeOf('eeco')).toBe('car');
+    expect(bodyOf('eeco')).toBe('van');
+  });
+
+  it('agrees with the plan everywhere else', () => {
+    for (const type of ['xylo', 'innova', 'other', 'tempo_traveller', 'bus_small', 'bus_large'] as const) {
+      expect(bodyOf(type)).toBe(shapeOf(type));
+    }
+  });
+
+  it('gives anything unrecognised a car body, not a coach', () => {
+    // "Other" is what a driver picks when the list does not have his vehicle, and in
+    // Kargil that is far more often a hatchback than a bus.
+    expect(bodyOf('other')).toBe('car');
   });
 });

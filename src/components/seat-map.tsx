@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { Icon } from '@/components/icon';
 import { seatTakeable, type TripSeat, type VehicleType } from '@/api/rides';
-import { columnsIn, layoutFor, shapeOf, type Slot } from '@/lib/seat-layout';
+import { bodyOf, columnsIn, layoutFor, type Slot } from '@/lib/seat-layout';
+import { VehicleBody, noseRoomFor } from '@/components/vehicle-body';
 import { useNow } from '@/lib/use-now';
 import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -18,9 +20,15 @@ import { useColors } from '@/theme/use-scheme';
  * missing was not more chrome but the two things that make a plan read as a vehicle —
  * **seats that look like seats** and **a body that is not a rectangle**.
  *
- * So each seat now has a backrest; the nose tapers and carries a windscreen; there are
- * wheels; and the cab is visibly separated from the cabin by the bulkhead the windscreen
- * implies. The driver sits front-right, because India drives on the left.
+ * So each seat has a backrest, the cab is separated from the cabin by the bulkhead the
+ * windscreen implies, and the driver sits front-right, because India drives on the left.
+ *
+ * Three goes, in the end. The body was one outline used for every vehicle, which drew an
+ * Omni with a bonnet it does not have; `VehicleBody` now draws a car, a van or a bus,
+ * and that is a separate question from the seating plan — an Omni seats like a car and
+ * is shaped like a van. Wheels were tried and taken out again: four dark bars down the
+ * sides read as scroll handles rather than tyres, and with each vehicle finally having
+ * its own nose the outline no longer needed the help.
  *
  * **The plan comes from the vehicle, not from the sale.** An Innova is a seven-seat
  * Innova whether four seats are for sale or seven. Seats the vehicle has but this trip
@@ -61,7 +69,16 @@ export function SeatMap({
   const capacity = Math.max(vehicleSeats, seats.length);
   const rows = layoutFor(vehicleType, capacity);
   const columns = columnsIn(rows);
-  const shape = shapeOf(vehicleType);
+  const body = bodyOf(vehicleType);
+
+  // The outline is drawn in real pixels from the box the rows make, so one measure pass
+  // is needed before it can appear. Drawing it in a stretched viewBox instead would
+  // distort the nose and the stroke by however many rows the vehicle happens to have.
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const onBody = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width !== box.width || height !== box.height) setBox({ width, height });
+  };
 
   function Backrest({ colour }: { colour: string }) {
     return <View style={[styles.backrest, { backgroundColor: colour }]} />;
@@ -182,25 +199,17 @@ export function SeatMap({
   return (
     <View>
       <View style={styles.outer}>
-        {/* Wheels, outside the body on both sides. Four small bars, and they do more
-            than the whole outline did to say "this is a vehicle". */}
-        {[0, 1].map((side) => (
-          <View key={side} style={[styles.axles, side === 0 ? styles.left : styles.right]}>
-            <View style={[styles.wheel, { backgroundColor: colors.textSecondary }]} />
-            <View style={[styles.wheel, { backgroundColor: colors.textSecondary }]} />
-          </View>
-        ))}
-
         <View
-          style={[
-            styles.body,
-            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-          ]}
+          onLayout={onBody}
+          style={[styles.body, { paddingTop: noseRoomFor(body, box.height || 300) }]}
         >
-          {/* The nose: a narrower bar above a windscreen that spans most of the width.
-              The taper is what stops the body reading as a rectangle. */}
-          <View style={[styles.nose, { backgroundColor: colors.border }]} />
-          <View style={[styles.windscreen, { borderColor: colors.border }]} />
+          <VehicleBody
+            shape={body}
+            width={box.width}
+            height={box.height}
+            stroke={colors.border}
+            fill={colors.surfaceAlt}
+          />
 
           {rows.map((row, r) => (
             <View key={`r-${r}`} style={styles.row}>
@@ -214,7 +223,7 @@ export function SeatMap({
       </View>
 
       <Text style={[type.caption, styles.caption, { color: colors.textSecondary }]}>
-        {t(`rides.shape.${shape}`)}
+        {t(`rides.shape.${body}`)}
       </Text>
 
       <View style={styles.legend}>
@@ -247,41 +256,20 @@ export function SeatMap({
 
 const SLOT = 52;
 
+
 const styles = StyleSheet.create({
-  outer: { alignSelf: 'center', paddingHorizontal: 10 },
-  axles: {
-    position: 'absolute',
-    top: 70,
-    bottom: 24,
-    justifyContent: 'space-between',
-  },
-  left: { left: 0 },
-  right: { right: 0 },
-  wheel: { width: 10, height: 34, borderRadius: 5 },
+  // No side padding any more: it was there to hold wheels, which were four dark bars
+  // that read as scroll handles rather than tyres. The outline carries the vehicle on
+  // its own now that each one has its own nose.
+  outer: { alignSelf: 'center' },
+  // No border or radius here any more: the outline is an SVG behind the rows, so that a
+  // van can stop pretending to have a bonnet. `paddingTop` is set per body, because the
+  // room the seats need to clear the glass is most of what separates the three.
   body: {
     alignItems: 'center',
-    borderWidth: 2,
-    // A deep nose radius against a shallow tail: the asymmetry is most of what makes
-    // this read as a vehicle rather than a panel.
-    borderTopLeftRadius: 42,
-    borderTopRightRadius: 42,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
     paddingHorizontal: space.sm,
-    paddingTop: space.sm,
     paddingBottom: space.md,
     gap: space.xs,
-  },
-  nose: { width: 40, height: 4, borderRadius: 2 },
-  windscreen: {
-    width: '72%',
-    height: 14,
-    borderBottomWidth: 2,
-    borderLeftWidth: 2,
-    borderRightWidth: 2,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
-    marginBottom: space.xs,
   },
   row: { flexDirection: 'row', gap: space.xs },
   slot: { width: SLOT, height: SLOT },

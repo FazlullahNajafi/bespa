@@ -41,12 +41,44 @@ export function isForSale(slot: Slot, seatsOnSale: number): boolean {
 
 export type VehicleShape = 'car' | 'van' | 'bus';
 
+export type VehicleBodyShape = 'car' | 'van' | 'bus';
+
 /**
- * Three real shapes, not eight.
+ * What the vehicle looks like from above — which is **not** the same question as how its
+ * seats are arranged, and conflating the two drew two vehicles wrong.
+ *
+ * An Omni seats three across with no gangway, exactly like a Xylo, so its *plan* is the
+ * car plan. But an Omni is a van: cab-over, the driver sitting on the front axle with
+ * the windscreen at his knees and no bonnet at all. Drawing it with a saloon's long nose
+ * puts a metre of imaginary engine in front of a man who is in fact the front of the
+ * vehicle. A Tempo Traveller is a van twice over — van body, van plan.
+ *
+ * So `bodyOf` answers the outline and `shapeOf` answers the seating, and the two
+ * disagree about the Omni and the Eeco on purpose.
+ */
+export function bodyOf(type: VehicleType): VehicleBodyShape {
+  switch (type) {
+    case 'omni':
+    case 'eeco':
+    case 'tempo_traveller':
+      return 'van';
+    case 'bus_large':
+    case 'bus_small':
+      return 'bus';
+    // A Xylo, an Innova, and anything a driver could only describe as "other" — which is
+    // far likelier to be a car than a coach.
+    default:
+      return 'car';
+  }
+}
+
+/**
+ * Three real plans, not eight.
  *
  * A Xylo and an Innova have the same plan; so do an Omni and an Eeco. What changes the
  * drawing is how many seats are across and whether there is a gangway — which is the
- * difference between a car, a Tempo Traveller and a bus.
+ * difference between a car, a Tempo Traveller and a bus. The *body* is a separate
+ * question: see `bodyOf`.
  */
 export function shapeOf(type: VehicleType): VehicleShape {
   switch (type) {
