@@ -16,7 +16,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(36);
 
 set search_path = public, extensions;
 
@@ -254,6 +254,70 @@ select is(
   0,
   'a claim that ran out stops being subtracted, evaluated on read so no sweeper is '
   'needed');
+
+-- ---------------------------------------------------------------------------
+-- Where the van is — opt-in, fresh, and nobody else's to set
+-- ---------------------------------------------------------------------------
+
+select tests_become('00000000-0000-0000-0000-0000000e1102');
+select is(
+  (select lat from live_board()),
+  null,
+  'a van that has not shared its position says nothing, rather than showing a zero');
+
+-- A passenger cannot put a van on the map.
+select throws_ok(
+  $$ select set_live_location((select id from live_board()), 34.55, 76.13) $$,
+  '22023',
+  null,
+  'somebody else cannot say where a van is — the position is the driver''s to give');
+
+select tests_become('00000000-0000-0000-0000-0000000e1101');
+select lives_ok(
+  $$ select set_live_location(
+       (select id from live_rides where driver_id = auth.uid() and ended_at is null),
+       34.553900, 76.131300) $$,
+  'the driver can say where they are');
+
+select tests_become('00000000-0000-0000-0000-0000000e1102');
+select is(
+  (select lat from live_board()),
+  34.553900::numeric,
+  'and the board carries it to whoever is waiting');
+
+-- Freshness is evaluated on read, like every other expiry here.
+reset role;
+-- Only the row that has a position: `live_rides_latlng_together` refuses a timestamp
+-- with no coordinate beside it, which is the constraint doing its job on the test.
+update live_rides set located_at = now() - interval '6 minutes'
+ where last_lat is not null;
+
+select tests_become('00000000-0000-0000-0000-0000000e1102');
+select is(
+  (select lat from live_board()),
+  null,
+  'a position older than five minutes is withheld, because it sends somebody to '
+  'where the van was and they will believe it');
+
+select isnt(
+  (select id from live_board()),
+  null,
+  'while the van itself stays on the board — a stale position hides the dot, not '
+  'the ride');
+
+-- Turning it off leaves the ride alone.
+select tests_become('00000000-0000-0000-0000-0000000e1101');
+select lives_ok(
+  $$ select clear_live_location(
+       (select id from live_rides where driver_id = auth.uid() and ended_at is null)) $$,
+  'a driver can stop sharing without ending the ride');
+
+reset role;
+select is(
+  (select count(*)::int from live_rides
+    where ended_at is null and last_lat is null and located_at is null),
+  1,
+  'and the coordinate is gone from the row, not merely hidden on read');
 
 -- ---------------------------------------------------------------------------
 -- Expiry, and who may end a ride

@@ -1,6 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
+import {
+  HERE_METRES,
+  formatDistance,
+  mapsLink,
+  metresBetween,
+  type Point,
+} from '@/lib/distance';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Card } from '@/components/card';
@@ -40,6 +47,7 @@ export function LiveRideCard({
   claiming,
   party,
   onParty,
+  from,
 }: {
   ride: LiveRide;
   /** The signed-in user, so a driver is not offered a seat in their own van. */
@@ -49,12 +57,29 @@ export function LiveRideCard({
   /** How many are walking over together. 1 unless they say otherwise. */
   party: number;
   onParty: (people: number) => void;
+  /**
+   * Where the reader is, if they have allowed it — so the card can say how far the
+   * van is. Null is the ordinary case and the card simply says nothing: the distance
+   * is a bonus, never the reason the card works.
+   */
+  from: Point | null;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
   const now = useNow(30_000);
 
   const mine = me !== null && ride.driver_id === me;
+
+  // The van's position, and how far it is from the reader. Both or neither.
+  const at: Point | null =
+    ride.lat !== null && ride.lng !== null ? { lat: ride.lat, lon: ride.lng } : null;
+  const away = (() => {
+    if (!at || !from) return null;
+    const metres = metresBetween(from, at);
+    if (metres < HERE_METRES) return t('rides.board.here');
+    const { value, unit } = formatDistance(metres);
+    return t(unit === 'm' ? 'rides.board.awayM' : 'rides.board.awayKm', { value });
+  })();
   const left = liveSeatsLeft(ride);
   const minutes = Math.max(0, Math.round((now - Date.parse(ride.went_live_at)) / 60000));
 
@@ -106,6 +131,26 @@ export function LiveRideCard({
         <Text style={[type.body, styles.fare, { color: colors.text }]}>
           ₹{Number(ride.fare).toFixed(0)}
         </Text>
+      ) : null}
+
+      {/* How far the van is, when both ends are known.
+
+          The driver has to have turned sharing on AND the reader has to have allowed
+          their own location — and either missing means no line at all, rather than a
+          placeholder. A row saying "distance unavailable" is noise on a card someone
+          reads at a stand in the cold. */}
+      {away !== null ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('rides.board.openInMaps')}
+          onPress={() => void Linking.openURL(mapsLink(at as Point, `${ride.from_label} → ${ride.to_label}`))}
+          style={styles.away}
+        >
+          <Icon name="pin" size={16} color={colors.primary} />
+          <Text style={[type.caption, styles.awayText, { color: colors.primary }]}>
+            {away}
+          </Text>
+        </Pressable>
       ) : null}
 
       {mine ? (
@@ -172,6 +217,8 @@ export function LiveRideCard({
 const PARTY_SIZES = [1, 2, 3, 4, 5] as const;
 
 const styles = StyleSheet.create({
+  away: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.xs },
+  awayText: { fontFamily: fontFamily.semibold },
   party: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingTop: space.sm },
   top: {
     flexDirection: 'row',

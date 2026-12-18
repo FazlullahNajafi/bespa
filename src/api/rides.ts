@@ -420,6 +420,18 @@ export type LiveRide = {
   expires_at: string;
   /** The number the driver published when going live — never their profile's. */
   contact: string | null;
+  /**
+   * Where the driver last said they were, or null.
+   *
+   * Null covers three different situations the screen must not distinguish: the driver
+   * never turned sharing on, they turned it off, or the last fix is over five minutes
+   * old and the server withheld it. All three mean the same thing to a passenger —
+   * the app does not know where the van is — and a position it is unsure of is worse
+   * than none, because it will be believed.
+   */
+  lat: number | null;
+  lng: number | null;
+  located_at: string | null;
 };
 
 /** What is left after the claims already pending are taken off. */
@@ -442,6 +454,47 @@ export function useLiveBoard(enabled: boolean) {
       if (error) throw error;
       return (data ?? []) as LiveRide[];
     },
+  });
+}
+
+/**
+ * The driver says where they are, while live.
+ *
+ * Called from a screen the driver has open, never in the background: `expo-location`
+ * can do background updates and this does not ask for the permission, because a
+ * village taxi app holding a background-location grant is a different thing to be
+ * installed on your phone than the one people agreed to.
+ */
+export function useSetLiveLocation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: {
+      liveId: string;
+      lat: number;
+      lng: number;
+    }): Promise<RideResult<true>> => {
+      const { error } = await supabase.rpc('set_live_location', {
+        live: args.liveId,
+        lat: args.lat,
+        lng: args.lng,
+      });
+      if (error) return { ok: false, code: toErrorCode(error) };
+      return { ok: true, data: true };
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: keys.rides.board() }),
+  });
+}
+
+/** Stop sharing without leaving the board. */
+export function useClearLiveLocation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (liveId: string): Promise<RideResult<true>> => {
+      const { error } = await supabase.rpc('clear_live_location', { live: liveId });
+      if (error) return { ok: false, code: toErrorCode(error) };
+      return { ok: true, data: true };
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: keys.rides.board() }),
   });
 }
 

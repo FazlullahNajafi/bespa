@@ -847,6 +847,9 @@ export type Database = {
           fare: number | null
           from_label: string
           id: string
+          last_lat: number | null
+          last_lng: number | null
+          located_at: string | null
           seats_free: number
           stand_note: string | null
           to_label: string
@@ -862,6 +865,9 @@ export type Database = {
           fare?: number | null
           from_label: string
           id?: string
+          last_lat?: number | null
+          last_lng?: number | null
+          located_at?: string | null
           seats_free: number
           stand_note?: string | null
           to_label: string
@@ -877,6 +883,9 @@ export type Database = {
           fare?: number | null
           from_label?: string
           id?: string
+          last_lat?: number | null
+          last_lng?: number | null
+          located_at?: string | null
           seats_free?: number
           stand_note?: string | null
           to_label?: string
@@ -1776,6 +1785,7 @@ export type Database = {
         Args: { live: string; people?: number; pickup_note?: string }
         Returns: undefined
       }
+      clear_live_location: { Args: { live: string }; Returns: undefined }
       confirm_booking: { Args: { booking: string }; Returns: undefined }
       create_trip: {
         Args: {
@@ -1897,6 +1907,9 @@ export type Database = {
           fare: number
           from_label: string
           id: string
+          lat: number
+          lng: number
+          located_at: string
           registration: string
           seats_free: number
           stand_note: string
@@ -2063,6 +2076,10 @@ export type Database = {
       }
       set_hijri_offset: {
         Args: { days: number; unit: string; why?: string }
+        Returns: undefined
+      }
+      set_live_location: {
+        Args: { lat: number; live: string; lng: number }
         Returns: undefined
       }
       set_live_seats: {

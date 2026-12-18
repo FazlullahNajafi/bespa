@@ -52,3 +52,40 @@ export function formatDistance(metres: number): { value: string; unit: 'm' | 'km
   const km = metres / 1000;
   return { value: km < 10 ? km.toFixed(1) : String(Math.round(km)), unit: 'km' };
 }
+
+/**
+ * Inside this, say "here" rather than a number.
+ *
+ * A GPS fix on these handsets is good to tens of metres, the van has moved since the
+ * fix was taken, and the poll is every thirty seconds. "50 m" from that chain is a
+ * guess dressed as a measurement, and it invites someone to step into the road.
+ */
+export const HERE_METRES = 150;
+
+/**
+ * A link that opens the point in whatever maps app is installed.
+ *
+ * `geo:` is Android's own scheme, handled by Google Maps, Organic Maps, OsmAnd and
+ * anything else registered for it — which matters here, because a 2 GB handset in
+ * Kargil often carries an offline map app rather than Google Maps, and offline is the
+ * whole point on the Zanskar road.
+ *
+ * The `q=` repeats the coordinate so a pin is dropped; without it some apps centre the
+ * map and show nothing to walk towards. Any label is the van's route, never the
+ * driver's name: a name on a map pin is a person's location, and this is a vehicle's.
+ */
+export function mapsLink(point: Point, label?: string): string {
+  const at = `${point.lat.toFixed(6)},${point.lon.toFixed(6)}`;
+  return `geo:${at}?q=${label ? `${at}(${encodeURIComponent(label)})` : at}`;
+}
+
+/**
+ * The same point as a plain https link, for sending in a message.
+ *
+ * `geo:` is useless in WhatsApp — not a web URL, so not linkified, and the person
+ * receiving it sees text they cannot tap. This is what gets shared; `mapsLink` is what
+ * gets tapped inside the app.
+ */
+export function shareableMapsLink(point: Point): string {
+  return `https://www.google.com/maps/search/?api=1&query=${point.lat.toFixed(6)},${point.lon.toFixed(6)}`;
+}

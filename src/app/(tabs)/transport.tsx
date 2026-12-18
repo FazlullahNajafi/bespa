@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import i18n, { useTranslation } from '@/i18n';
+import type { Point } from '@/lib/distance';
+import { getFixIfAllowed } from '@/lib/location';
 import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -123,6 +125,23 @@ export default function TransportScreen() {
   // Per van, not one number for the board: two vans are two separate decisions, and a
   // size chosen on one has nothing to say about the next.
   const [party, setParty] = useState<Record<string, number>>({});
+
+  // Where the reader is, asked for once when the board is open and never stored.
+  //
+  // `getFixIfAllowed` does not prompt: a permission dialog that appears because a tab
+  // was opened is the kind a villager denies for ever, and the board is useful
+  // without it. The grant arrives from Places, where the ask has a visible reason
+  // ("near me"); here it is only used if it is already there.
+  const [here, setHere] = useState<Point | null>(null);
+  useEffect(() => {
+    let stopped = false;
+    void getFixIfAllowed().then((fix) => {
+      if (!stopped && fix.status === 'ok') setHere({ lat: fix.fix.lat, lon: fix.fix.lon });
+    });
+    return () => {
+      stopped = true;
+    };
+  }, []);
 
   const rows = useMemo(() => trips.data ?? [], [trips.data]);
 
@@ -288,6 +307,7 @@ export default function TransportScreen() {
                   ride={ride}
                   me={session?.user.id ?? null}
                   claiming={claim.isPending}
+                  from={here}
                   party={party[ride.id] ?? 1}
                   onParty={(people) => setParty((all) => ({ ...all, [ride.id]: people }))}
                   onClaim={() => void onClaim(ride.id)}

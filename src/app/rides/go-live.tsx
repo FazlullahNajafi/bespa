@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -15,8 +15,10 @@ import { TextField } from '@/components/text-field';
 import {
   useEndLive,
   useGoLive,
+  useClearLiveLocation,
   useLiveBoard,
   useMyLiveDefaults,
+  useSetLiveLocation,
   useMyVehicles,
   useSetLiveSeats,
 } from '@/api/rides';
@@ -24,6 +26,7 @@ import { useAmVerifiedDriver } from '@/api/driver';
 import { useMyPrivate, useMyProfile } from '@/api/profile';
 import { useGeoUnit } from '@/api/geo';
 import { useSession } from '@/store/session';
+import { getFix } from '@/lib/location';
 import { COUNTRY_CODE, fromE164, isValidNational, toE164 } from '@/lib/phone';
 import { fontFamily, radius, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -67,6 +70,14 @@ export default function GoLiveScreen() {
   const setSeats = useSetLiveSeats();
   const endLive = useEndLive();
   const usual = useMyLiveDefaults(Boolean(session));
+  const setLocation = useSetLiveLocation();
+  const clearLocation = useClearLiveLocation();
+
+  // Sharing is off until the driver turns it on, and it is not remembered between
+  // rides. A setting that persists would mean a driver who agreed once keeps
+  // broadcasting on every trip afterwards, which is not what they agreed to.
+  const [sharing, setSharing] = useState(false);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
 
   const vehicle = vehicles.data?.[0] ?? null;
   const mine = useMemo(
@@ -81,6 +92,50 @@ export default function GoLiveScreen() {
   const [stand, setStand] = useState('');
   const [phone, setPhone] = useState<string | undefined>();
   const [note, setNote] = useState<{ key: string; bad: boolean } | null>(null);
+
+  // While the toggle is on and this screen is open, post a fix every half minute.
+  //
+  // Foreground only, and that is the whole design: a background-location grant would
+  // make this a tracking app, and the permission prompt says so in words that would
+  // stop a driver installing it. A driver going live already has the phone in their
+  // hand; the ride expires in 45 minutes regardless.
+  const liveId = mine?.id ?? null;
+  // Held in a ref and refreshed in an effect, not during render: the interval below
+  // must not be torn down and rebuilt every time the mutation object changes
+  // identity, which would restart the thirty seconds on every render.
+  const postFix = useRef(setLocation);
+  useEffect(() => {
+    postFix.current = setLocation;
+  });
+
+  useEffect(() => {
+    if (!sharing || !liveId) return;
+    let stopped = false;
+
+    async function send() {
+      const fix = await getFix();
+      if (stopped) return;
+      if (fix.status !== 'ok') {
+        // Turning the toggle back off is the honest answer: leaving it on with no
+        // position says the van is being tracked when it is not.
+        setSharing(false);
+        setLocationNote(fix.status === 'denied' ? 'rides.board.locationDenied' : 'rides.board.locationFailed');
+        return;
+      }
+      await postFix.current.mutateAsync({
+        liveId: liveId as string,
+        lat: fix.fix.lat,
+        lng: fix.fix.lon,
+      });
+    }
+
+    void send();
+    const timer = setInterval(() => void send(), 30_000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [sharing, liveId]);
 
   const places = useMemo(() => {
     const name = village.data?.name_en?.trim();
@@ -233,6 +288,41 @@ export default function GoLiveScreen() {
             />
           </View>
         </View>
+
+        {/* Where I am — off by default, and off again when the screen closes.
+
+            A driver broadcasting their position is the most intrusive thing this app
+            does, so it is a deliberate act per ride rather than a setting: nothing
+            remembers it, and ending the ride ends it. The line underneath says what
+            the board will show, because "share my location" on its own does not tell
+            a driver who can see it. */}
+        <View style={styles.shareRow}>
+          <View style={styles.grow}>
+            <Button
+              label={sharing ? t('rides.board.sharingOn') : t('rides.board.shareWhereIAm')}
+              variant={sharing ? 'primary' : 'secondary'}
+              leading={
+                <Icon
+                  name="locate"
+                  size={20}
+                  color={sharing ? colors.onPrimary : colors.primary}
+                />
+              }
+              onPress={() => {
+                setLocationNote(null);
+                if (sharing) {
+                  setSharing(false);
+                  void clearLocation.mutateAsync(mine.id);
+                } else {
+                  setSharing(true);
+                }
+              }}
+            />
+          </View>
+        </View>
+        <Text style={[type.caption, styles.shareNote, { color: colors.textSecondary }]}>
+          {t(locationNote ?? (sharing ? 'rides.board.sharingNote' : 'rides.board.shareNote'))}
+        </Text>
 
         {/* Departed is destructive — it takes the van off the board and going live again
             is a new row — and it sits under a control meant to be tapped repeatedly.
@@ -417,6 +507,8 @@ export default function GoLiveScreen() {
 }
 
 const styles = StyleSheet.create({
+  shareRow: { flexDirection: 'row', paddingTop: space.md },
+  shareNote: { paddingTop: space.xs },
   usual: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingTop: space.sm },
   heading: { fontFamily: fontFamily.semibold, fontWeight: '600', paddingTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
