@@ -190,9 +190,66 @@ ALIASES: dict[str, str] = {
     "Tacha Khazar": "Tacha Khasar",
 }
 
+# Villages in `geo_units` that this seed deliberately leaves without a councillor, with
+# the reason for each. They are listed so that "123 of 129" is a number somebody chose
+# rather than a number nobody has looked at, and so a seventh appearing later is noticed.
+#
+# Four of them — Bodh Kharboo, Kokshow, Garkone, Darchiks — the Gazette places in
+# **Sham**, confirmed against S.O. 299 on 2026-12-18. The 2026 reorganisation appears to
+# have moved the Aryan valley across, and the Gazette is the official source, so it wins
+# over the revenue spreadsheet that put them in Kargil district.
+#
+# They are not fixed here, and the fix is not an alias. A village's district is its
+# tenancy: every village-scoped RLS policy compares against `profiles.village_id` and
+# reads the ltree path, so re-parenting these four is a migration with its own evidence
+# and its own pgTAP, not a line in a lookup table. `geo_units` has no Sham district to
+# re-parent them into, and inventing one means inventing its blocks.
+#
+# The decision taken 2026-12-18 is to leave them out **for now**, and to widen the app's
+# geography to all eight Ladakh districts later — at which point Sham, Leh, Changthang
+# and Nubra get their councils from the same notification, the four move, and the
+# `MEMBERS` table above stops being four councils out of eight.
+OUT_OF_SCOPE: dict[str, str] = {
+    # All four ARE named by a Sham seat, under the spelling given. Two of them match our
+    # spelling exactly and are still rejected, by the district half of the join — which
+    # is the join working, not failing. Aliasing the other two would be worse than
+    # leaving them: it would make the coverage count below say "named by a seat" about
+    # villages that still end up with no row.
+    "Bodh Kharboo": "Sham seat 1 as 'B. Kharboo'; no Sham district here",
+    "Kokshow": "Sham seat 5; no Sham district here",
+    "Garkone": "Sham seat 6; no Sham district here",
+    "Darchiks": "Sham seat 6 as 'Garkon-Darchik'; no Sham district here",
+    # Not named anywhere in the delimitation, under any spelling checked by block.
+    "Botokul": "not named in the delimitation",
+    "Haniskote": "not named in the delimitation",
+}
+
 SOURCE = ("Ladakh Gazette (Extraordinary): S.O. 299 of 05.11.2026 (delimitation); "
           "members from Order 93 of 08.12.2026, transcribed from the scanned annexure. "
           "Both in docs/sources/.")
+
+
+VILLAGE_SEED = ROOT / "supabase" / "seed" / "002_geo_kargil_villages.sql"
+
+
+def seeded_villages() -> list[str]:
+    """Every village `geo_units` will hold, read from the seed that creates them.
+
+    The generator writes SQL that joins to `geo_units` at seed time, so until now it
+    could not tell whether a village ended up with a seat — the join either matched or
+    quietly did not, and a dropped village is invisible precisely because nothing is
+    written for it. Reading the other seed closes that: coverage becomes a number this
+    script prints and checks, not something you notice when a villager opens an empty
+    directory.
+    """
+    text = VILLAGE_SEED.read_text(encoding="utf8")
+    # The literal pattern allows SQL's doubled quote. One village really is called
+    # Ating', which the seed spells with an escaped apostrophe; a naive
+    # single-quote pattern stops there, drops the row, and leaves a village whose
+    # absence from a coverage report reads as coverage.
+    lit = r"'((?:[^']|'')*)'"
+    tuples = re.findall(rf"\(\s*{lit}\s*,\s*{lit}\s*,\s*{lit}\s*\)", text, re.S)
+    return [name.replace("''", "'") for _block, _slug, name in tuples]
 
 
 def rows_from_gazette() -> list[dict]:
@@ -380,6 +437,35 @@ def main() -> int:
     for name, count in DECLARED:
         named = sum(1 for (d, _), _ in MEMBERS.items() if d == name)
         print(f"    {name:<12} {count:>3} seats, {named:>3} members transcribed")
+
+    # Coverage, checked rather than hoped for. The seed joins to `geo_units` by name, so
+    # a village the Gazette spells differently simply does not match — nothing is
+    # written, no error is raised, and the only symptom is a resident opening the
+    # directory to no councillor. That is how seventeen Kargil villages were lost in
+    # silence before the alias table existed.
+    gazette = {v.casefold() for _c, _n, v in villages}
+    seeded = seeded_villages()
+    unnamed = [v for v in seeded if v.casefold() not in gazette]
+
+    # OUT_OF_SCOPE is authoritative, not a fallback for whatever did not match. Two of
+    # the Sham villages are named by a seat under our own spelling and still get no row,
+    # because the join matches on district as well; counting them as covered because the
+    # word appears somewhere in the Gazette would overstate this by two.
+    uncovered = sorted(set(unnamed) | (set(OUT_OF_SCOPE) & set(seeded)))
+    print(f"  {len(seeded) - len(uncovered)} of {len(seeded)} seeded villages get a seat")
+    for v in uncovered:
+        print(f"    - {v:<16} {OUT_OF_SCOPE.get(v, 'NOT ACCOUNTED FOR')}")
+
+    unexpected = [v for v in unnamed if v not in OUT_OF_SCOPE]
+    if unexpected:
+        # Fatal on purpose. A village with no seat shows its residents no councillor,
+        # and the reason has to be written down by somebody who checked rather than
+        # inferred from a diff later.
+        print("\nUnmatched and not in OUT_OF_SCOPE: " + ", ".join(unexpected))
+        print("Add it to ALIASES if the Gazette spells it differently, or to "
+              "OUT_OF_SCOPE with the reason. Refusing to pass silently.")
+        return 1
+
     return 0
 
 

@@ -305,6 +305,19 @@ order — notices first, because the district mirror is useful at zero local par
 - **Nothing expires a verification.** A licence has an expiry date and this schema does
   not record it, so an approved driver stays approved. Withdrawing is manual — send the
   document back from the queue, which un-badges their existing trips immediately.
+- **Six villages have no councillor, and four of them are a decision rather than a
+  bug.** 123 of 129 villages resolve to a seat. The Gazette names Bodh Kharboo, Kokshow,
+  Garkone and Darchiks under **Sham**, confirmed against S.O. 299 on 2026-12-18 — the
+  2026 reorganisation appears to have moved the Aryan valley across — and `geo_units`
+  has no Sham district to put them in. The decision taken that day is to leave them out
+  **for now** and widen the app to all eight Ladakh districts later, at which point Sham,
+  Leh, Changthang and Nubra get their councils from the same notification and the four
+  move with them. It is deliberately not an alias: a village's district is its tenancy,
+  compared against by every village-scoped RLS policy, so re-parenting is a migration
+  with its own evidence and its own pgTAP. Botokul and Haniskote are the other two, and
+  the delimitation does not name them under any spelling checked by block.
+  `OUT_OF_SCOPE` in the generator carries the reason for each, and a seventh appearing
+  there fails the generator rather than passing in silence.
 - **Unverified drivers are refused but not told why in the board's own copy.** The two
   ride screens offer the verification flow; the push-notification half of spec 04.5,
   where a driver learns their document was reviewed without opening the app, is not
