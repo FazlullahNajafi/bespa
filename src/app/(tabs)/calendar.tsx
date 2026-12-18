@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useTranslation } from '@/i18n';
+import i18n, { useTranslation } from '@/i18n';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
@@ -70,8 +70,8 @@ export default function CalendarScreen() {
   const shift = (by: number) =>
     setMonth((current) => new Date(current.getFullYear(), current.getMonth() + by, 1));
 
-  const monthLabel = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const selectedHijri = formatHijri(toHijri(selected, offsetDays));
+  const monthLabel = month.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' });
+  const selectedHijri = formatHijri(toHijri(selected, offsetDays), t);
 
   return (
     <Screen
@@ -103,7 +103,7 @@ export default function CalendarScreen() {
           <View style={styles.monthText}>
             <Text style={[type.h2, styles.bold, { color: colors.text }]}>{monthLabel}</Text>
             <Text style={[type.caption, { color: colors.textSecondary }]}>
-              {formatHijri(toHijri(new Date(month.getFullYear(), month.getMonth(), 15), offsetDays))}
+              {formatHijri(toHijri(new Date(month.getFullYear(), month.getMonth(), 15), offsetDays), t)}
             </Text>
           </View>
 
@@ -143,7 +143,7 @@ export default function CalendarScreen() {
       </Card>
 
       <Text style={[type.bodySmall, styles.dayHeading, { color: colors.text }]}>
-        {selected.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })} · {selectedHijri}
+        {selected.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' })} · {selectedHijri}
       </Text>
 
       {onSelectedDay.length === 0 ? (
@@ -167,8 +167,8 @@ export default function CalendarScreen() {
             {event.ends_on && event.ends_on !== event.starts_on ? (
               <Text style={[type.caption, { color: colors.textSecondary }]}>
                 {t('calendar.multiDay', {
-                  from: formatHijri(toHijri(new Date(`${event.starts_on}T00:00:00`), offsetDays)),
-                  to: formatHijri(toHijri(new Date(`${event.ends_on}T00:00:00`), offsetDays)),
+                  from: formatHijri(toHijri(new Date(`${event.starts_on}T00:00:00`), offsetDays), t),
+                  to: formatHijri(toHijri(new Date(`${event.ends_on}T00:00:00`), offsetDays), t),
                 })}
               </Text>
             ) : null}

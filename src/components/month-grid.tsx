@@ -79,6 +79,13 @@ export const MonthGrid = memo(function MonthGrid({
           <Text
             key={weekday}
             style={[type.caption, styles.weekday, { color: colors.textSecondary }]}
+            // A seventh of the width is enough for "Mon" and not for "جمعرات", which
+            // ran straight over Friday beside it. Shrinking is the right loss here:
+            // clipping a connected script mid-word breaks the joins and ellipsis eats
+            // the letter that tells the two Jumu'a days apart.
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
           >
             {t(`calendar.weekday.${weekday}`)}
           </Text>

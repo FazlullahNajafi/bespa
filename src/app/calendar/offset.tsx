@@ -139,7 +139,7 @@ export default function HijriOffsetScreen() {
             not the task; seeing which day today becomes is. */}
         <Text style={[type.body, styles.example, { color: colors.text }]}>
           {t('calendar.offsetExample', {
-            date: formatHijri(toHijri(new Date(), chosen)),
+            date: formatHijri(toHijri(new Date(), chosen), t),
           })}
         </Text>
       </Card>

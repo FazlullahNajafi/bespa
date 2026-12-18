@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 /**
  * Gregorian ↔ Hijri, and the local correction that makes the answer right (spec 05.2).
  *
@@ -150,7 +152,15 @@ export function fromHijri(hijri: HijriDate, offsetDays = 0): Date {
   return new Date(year, month - 1, day);
 }
 
-/** `12 Rajab 1448`. The year is always shown: a Hijri month alone is ambiguous. */
-export function formatHijri(hijri: HijriDate): string {
-  return `${hijri.day} ${HIJRI_MONTHS[hijri.month - 1]} ${hijri.year}`;
+/**
+ * `12 Rajab 1448`, or `12 رجب 1448`. The year is always shown: a Hijri month alone is
+ * ambiguous.
+ *
+ * The translator is passed in rather than the names being read from `HIJRI_MONTHS`,
+ * because a Hijri date half in Latin inside an Urdu sentence is not a small blemish
+ * here — these are the months people name the year by. `HIJRI_MONTHS` stays as the
+ * English source the i18n keys are generated from, and as what the tests assert.
+ */
+export function formatHijri(hijri: HijriDate, t: TFunction): string {
+  return `${hijri.day} ${t(`calendar.hijriMonth.${hijri.month}`)} ${hijri.year}`;
 }

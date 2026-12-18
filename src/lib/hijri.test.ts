@@ -1,4 +1,7 @@
-import { formatHijri, fromHijri, hijriMonthLength, toHijri } from './hijri';
+import type { TFunction } from 'i18next';
+
+import en from '@/i18n/en.json';
+import { HIJRI_MONTHS, formatHijri, fromHijri, hijriMonthLength, toHijri } from './hijri';
 
 /**
  * The Hijri arithmetic, and the offset that is the whole reason it is ours.
@@ -104,12 +107,28 @@ describe('the district offset', () => {
 });
 
 describe('formatting', () => {
+  // A stand-in for the real translator, resolving `calendar.hijriMonth.N` out of the
+  // English source list. Asserting against i18next itself would be testing i18next; the
+  // thing worth pinning is that the month number picks the right name and that nothing
+  // drops the year.
+  const t = ((key: string) =>
+    HIJRI_MONTHS[Number(key.split('.').pop()) - 1]) as unknown as TFunction;
+
   it('always carries the year, because a month alone is ambiguous', () => {
-    expect(formatHijri({ year: 1448, month: 7, day: 12 })).toBe('12 Rajab 1448');
+    expect(formatHijri({ year: 1448, month: 7, day: 12 }, t)).toBe('12 Rajab 1448');
   });
 
   it('names the months as they are said here', () => {
-    expect(formatHijri({ year: 1448, month: 9, day: 1 })).toContain('Ramadan');
-    expect(formatHijri({ year: 1448, month: 12, day: 10 })).toContain('Dhu al-Hijjah');
+    expect(formatHijri({ year: 1448, month: 9, day: 1 }, t)).toContain('Ramadan');
+    expect(formatHijri({ year: 1448, month: 12, day: 10 }, t)).toContain('Dhu al-Hijjah');
+  });
+
+  it('has a translation key for every month it can produce', () => {
+    // A missing key renders as the key itself — `calendar.hijriMonth.11` printed where
+    // Dhu al-Qa'dah should be. Twelve is not many; check all of them.
+    for (let month = 1; month <= 12; month += 1) {
+      expect(en.calendar.hijriMonth[String(month) as keyof typeof en.calendar.hijriMonth])
+        .toBe(HIJRI_MONTHS[month - 1]);
+    }
   });
 });

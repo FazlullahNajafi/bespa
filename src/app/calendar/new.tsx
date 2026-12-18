@@ -3,7 +3,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 
-import { useTranslation } from '@/i18n';
+import i18n, { useTranslation } from '@/i18n';
 import { BackLink } from '@/components/back-link';
 import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
@@ -160,8 +160,8 @@ export default function NewEventScreen() {
           Gregorian one. */}
       <Card>
         <Text style={[type.caption, styles.chosen, { color: colors.textSecondary }]}>
-          {starts.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })} ·{' '}
-          {formatHijri(toHijri(starts, offsetDays))}
+          {starts.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' })} ·{' '}
+          {formatHijri(toHijri(starts, offsetDays), t)}
         </Text>
         <MonthGrid
           month={month}
