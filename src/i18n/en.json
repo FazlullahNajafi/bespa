@@ -162,7 +162,7 @@
     "offsetIntro": "The calculated Hijri date can be a day or two out from the one sighted here. Set the difference and every date in the app follows.",
     "offsetFor": "For {{place}}",
     "offsetCurrent": "Now: {{days}}",
-    "offsetNone": "No correction",
+    "offsetNone": "None",
     "offsetWhy": "Why? (who sighted it, or which announcement)",
     "offsetSave": "Set it",
     "offsetSaved": "Set. Every date has moved.",
@@ -170,7 +170,9 @@
     "offsetBy": "{{name}} · {{when}}",
     "offsetNobody": "Nobody has set one yet.",
     "offsetExample": "Today would be {{date}}",
-    "whatKind": "What kind?"
+    "whatKind": "What kind?",
+    "removeAsk": "Remove \"{{title}}\"?",
+    "removeBody": "It disappears from the calendar for the whole village, and cannot be put back."
   },
   "weather": {
     "clear": "Clear",

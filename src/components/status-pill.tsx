@@ -21,6 +21,12 @@ export type StatusTone = keyof typeof TONE;
 type Props = {
   label: string;
   tone?: StatusTone;
+  /**
+   * Overrides the tone's glyph. A tone's icon describes a *state* — waiting, done,
+   * refused — so a pill that labels something else (a category, a kind) has to bring
+   * its own, or it inherits a meaning it does not have.
+   */
+  icon?: IconName;
 };
 
 /**
@@ -29,9 +35,10 @@ type Props = {
  * Unlike `Chip` this is not a target, so it is exempt from the 44pt rule: it carries no
  * action, and padding it out to 44 would make a status read as a button.
  */
-export function StatusPill({ label, tone = 'neutral' }: Props) {
+export function StatusPill({ label, tone = 'neutral', icon: iconOverride }: Props) {
   const colors = useColors();
-  const { icon, color } = TONE[tone];
+  const { icon: toneIcon, color } = TONE[tone];
+  const icon = iconOverride ?? toneIcon;
   const foreground = colors[color as keyof typeof colors];
 
   return (

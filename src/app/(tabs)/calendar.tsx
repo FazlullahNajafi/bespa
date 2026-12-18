@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { Button } from '@/components/button';
@@ -9,9 +9,16 @@ import { Icon } from '@/components/icon';
 import { MonthGrid } from '@/components/month-grid';
 import { Screen } from '@/components/screen';
 import { StatusPill } from '@/components/status-pill';
-import { daysWithEvents, eventsOn, useHijriOffset, useMonthEvents } from '@/api/calendar';
+import {
+  daysWithEvents,
+  eventsOn,
+  useHijriOffset,
+  useMonthEvents,
+  useWithdrawEvent,
+} from '@/api/calendar';
 import { useMyAdminUnits, useMyProfile } from '@/api/profile';
 import { useSession } from '@/store/session';
+import { iconForCategory } from '@/lib/event-category';
 import { formatHijri, toHijri } from '@/lib/hijri';
 import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -48,6 +55,8 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState(() => new Date());
 
   const adminUnits = useMyAdminUnits(session?.user.id);
+  const withdraw = useWithdrawEvent();
+
   const canManage = (adminUnits.data ?? []).length > 0;
 
   const offset = useHijriOffset(villageId);
@@ -148,7 +157,11 @@ export default function CalendarScreen() {
               <Text style={[type.body, styles.bold, styles.grow, { color: colors.text }]}>
                 {event.title}
               </Text>
-              <StatusPill label={t(`calendar.category.${event.category}`)} tone="neutral" />
+              <StatusPill
+                label={t(`calendar.category.${event.category}`)}
+                tone="neutral"
+                icon={iconForCategory(event.category)}
+              />
             </View>
 
             {event.ends_on && event.ends_on !== event.starts_on ? (
@@ -172,6 +185,33 @@ export default function CalendarScreen() {
               <Text style={[type.caption, { color: colors.textSecondary }]}>
                 {t('calendar.followsHijri')}
               </Text>
+            ) : null}
+
+            {/* An admin who can put something on the calendar has to be able to take it
+                off again. Without this, a wrong date is on every phone in the village
+                until someone with database access is asked — and `withdraw_event` has
+                existed on the server the whole time with nothing calling it.
+
+                Behind the system dialog deliberately: this is the app's first modal
+                confirm, and a destructive action on everyone else's screen deserves the
+                affordance people already know rather than a styled one they have to
+                learn. The labels are ours and translated; only the frame is Android's. */}
+            {canManage ? (
+              <Button
+                label={t('calendar.remove')}
+                variant="ghost"
+                loading={withdraw.isPending}
+                onPress={() =>
+                  Alert.alert(t('calendar.removeAsk', { title: event.title }), t('calendar.removeBody'), [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    {
+                      text: t('calendar.remove'),
+                      style: 'destructive',
+                      onPress: () => withdraw.mutate(event.id),
+                    },
+                  ])
+                }
+              />
             ) : null}
           </Card>
         ))

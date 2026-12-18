@@ -9,7 +9,6 @@ import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
-import { type IconName } from '@/components/icon';
 import { MonthGrid } from '@/components/month-grid';
 import { PendingChip } from '@/components/pending-chip';
 import { Screen } from '@/components/screen';
@@ -17,6 +16,7 @@ import { TextField } from '@/components/text-field';
 import { useHijriOffset, usePublishEvent, type EventCategory } from '@/api/calendar';
 import { useMyProfile } from '@/api/profile';
 import { useSession } from '@/store/session';
+import { EVENT_CATEGORIES } from '@/lib/event-category';
 import { formatHijri, toHijri } from '@/lib/hijri';
 import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -46,14 +46,6 @@ import { useColors } from '@/theme/use-scheme';
  * festival" is no use to someone who does not read, and these five have to be told
  * apart at a glance.
  */
-const CATEGORIES: { key: EventCategory; icon: IconName }[] = [
-  { key: 'religious_islamic', icon: 'moon' },
-  { key: 'religious_buddhist', icon: 'mountain' },
-  { key: 'cultural_local', icon: 'spark' },
-  { key: 'national', icon: 'flag' },
-  { key: 'civic_local', icon: 'people' },
-];
-
 /** What people actually say when asked how long something lasts. */
 const LENGTHS = [1, 2, 3, 7] as const;
 
@@ -201,7 +193,7 @@ export default function NewEventScreen() {
         {t('calendar.whatKind')}
       </Text>
       <View style={styles.chips}>
-        {CATEGORIES.map(({ key, icon }) => (
+        {EVENT_CATEGORIES.map(({ key, icon }) => (
           <Chip
             key={key}
             icon={icon}
