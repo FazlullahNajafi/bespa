@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
 import { StatusPill } from '@/components/status-pill';
@@ -37,12 +38,17 @@ export function LiveRideCard({
   me,
   onClaim,
   claiming,
+  party,
+  onParty,
 }: {
   ride: LiveRide;
   /** The signed-in user, so a driver is not offered a seat in their own van. */
   me: string | null;
   onClaim: () => void;
   claiming: boolean;
+  /** How many are walking over together. 1 unless they say otherwise. */
+  party: number;
+  onParty: (people: number) => void;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -131,11 +137,42 @@ export function LiveRideCard({
           </View>
         </View>
       )}
+
+      {/* How many are coming, above the button and only for somebody else's van.
+          Chips rather than a number field: this is a decision with five answers, and
+          at a taxi stand in winter a keyboard is the wrong thing to open.
+
+          "Just me" is already chosen, so the common case stays one tap — pressing the
+          button is the whole interaction. A group costs one more. It sits after the
+          actions in the tree and is drawn above them, because the button is what the
+          eye goes to and the count is what it falls back to. */}
+      {!mine ? (
+        <View style={styles.party}>
+          {PARTY_SIZES.map((size) => (
+            <Chip
+              key={size}
+              label={size === 1 ? t('rides.board.justMe') : String(size)}
+              selected={party === size}
+              onPress={() => onParty(size)}
+            />
+          ))}
+        </View>
+      ) : null}
     </Card>
   );
 }
 
+/**
+ * Five answers and no more.
+ *
+ * Past five it stops being "we are going together" and becomes a vanload, which is a
+ * phone call to the driver rather than a tap. The server caps a claim at eight anyway;
+ * the screen offers the sizes a shared taxi actually fills with.
+ */
+const PARTY_SIZES = [1, 2, 3, 4, 5] as const;
+
 const styles = StyleSheet.create({
+  party: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingTop: space.sm },
   top: {
     flexDirection: 'row',
     alignItems: 'center',

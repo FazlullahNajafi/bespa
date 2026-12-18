@@ -16,7 +16,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(28);
 
 set search_path = public, extensions;
 
@@ -188,6 +188,61 @@ select is(
   (select claimed from live_board()),
   1,
   'and does not count twice');
+
+-- ---------------------------------------------------------------------------
+-- A claim is a party, not a person
+-- ---------------------------------------------------------------------------
+--
+-- Four cousins walking to the stand together are one tap and four seats. Counting
+-- rows instead of people told the driver one was coming, which is wrong in the
+-- direction that leaves somebody standing there.
+
+select tests_become('00000000-0000-0000-0000-0000000e1103');
+select lives_ok(
+  $$ select claim_live_seat((select id from live_board()), 'Four of us', 4::smallint) $$,
+  'a second person may say how many are coming with them');
+
+select is(
+  (select claimed from live_board()),
+  5,
+  'and the board counts people, not claims — one alone plus a party of four is five');
+
+select is(
+  (select seats_free - claimed from live_board()),
+  -2,
+  'so a van showing three seats with five people coming reads as over-subscribed '
+  'rather than as having room, which is the number that stops somebody being '
+  'stranded');
+
+-- Changing your mind is a second tap, not a second claim.
+select lives_ok(
+  $$ select claim_live_seat((select id from live_board()), 'Four of us', 2::smallint) $$,
+  'a party that shrinks says so by claiming again');
+
+select is(
+  (select claimed from live_board()),
+  3,
+  'and the board follows it down, because the row is replaced and not added to');
+
+-- The cap is the server's, not the screen's. Written directly, as the owner: a
+-- villager cannot insert here at all (no INSERT grant — rows come from the definer
+-- function), so going through `authenticated` would prove the grant and never reach
+-- the constraint.
+reset role;
+select throws_ok(
+  $$ insert into live_claims (live_id, passenger_id, people)
+     values ((select id from live_rides where ended_at is null limit 1),
+             '00000000-0000-0000-0000-0000000e1101', 9) $$,
+  '23514',
+  null,
+  'a party past eight is refused by a constraint, not only by the chips on the screen');
+
+select is(
+  (select people from live_claims
+    where passenger_id = '00000000-0000-0000-0000-0000000e1102'),
+  1::smallint,
+  'and a claim that says nothing about numbers is one person, so every row written '
+  'before this column existed still means what it meant');
 
 -- An expired claim stops counting, with nothing having swept.
 reset role;

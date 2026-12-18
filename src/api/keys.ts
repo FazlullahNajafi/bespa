@@ -88,6 +88,8 @@ export const keys = {
     vehicles: () => ['rides', 'vehicles'] as const,
     /** The short-distance board. Polled, so it is its own key. */
     board: () => ['rides', 'board'] as const,
+    /** What this driver last charged and where they last waited. */
+    liveDefaults: () => ['rides', 'liveDefaults'] as const,
   },
   /**
    * Driver verification. Its own branch, not under `rides`: a licence outlives any one

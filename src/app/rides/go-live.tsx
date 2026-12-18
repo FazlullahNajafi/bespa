@@ -16,6 +16,7 @@ import {
   useEndLive,
   useGoLive,
   useLiveBoard,
+  useMyLiveDefaults,
   useMyVehicles,
   useSetLiveSeats,
 } from '@/api/rides';
@@ -65,6 +66,7 @@ export default function GoLiveScreen() {
   const goLive = useGoLive();
   const setSeats = useSetLiveSeats();
   const endLive = useEndLive();
+  const usual = useMyLiveDefaults(Boolean(session));
 
   const vehicle = vehicles.data?.[0] ?? null;
   const mine = useMemo(
@@ -353,6 +355,25 @@ export default function GoLiveScreen() {
         </Pressable>
       </View>
 
+      {/* What this driver has charged before, as taps.
+
+          The field stays underneath: a one-off fare still has to be typeable, and a
+          driver on their first ride has no history, so chips alone would be a dead
+          row. Nothing here is a suggestion — every number is one they set themselves,
+          because a price the app invented is both fake data (spec 01.8 #4) and an
+          argument at the stand. */}
+      {usual.data?.fares.length ? (
+        <View style={styles.usual}>
+          {usual.data.fares.map((amount) => (
+            <Chip
+              key={amount}
+              label={`₹${amount}`}
+              selected={fare === String(amount)}
+              onPress={() => setFare(fare === String(amount) ? '' : String(amount))}
+            />
+          ))}
+        </View>
+      ) : null}
       <TextField
         label={t('rides.board.fare')}
         value={fare}
@@ -360,6 +381,19 @@ export default function GoLiveScreen() {
         keyboardType="numeric"
         maxLength={5}
       />
+
+      {usual.data?.stands.length ? (
+        <View style={styles.usual}>
+          {usual.data.stands.map((place) => (
+            <Chip
+              key={place}
+              label={place}
+              selected={stand === place}
+              onPress={() => setStand(stand === place ? '' : place)}
+            />
+          ))}
+        </View>
+      ) : null}
       <TextField
         label={t('rides.board.stand')}
         hint={t('rides.board.standHint')}
@@ -383,6 +417,7 @@ export default function GoLiveScreen() {
 }
 
 const styles = StyleSheet.create({
+  usual: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingTop: space.sm },
   heading: { fontFamily: fontFamily.semibold, fontWeight: '600', paddingTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

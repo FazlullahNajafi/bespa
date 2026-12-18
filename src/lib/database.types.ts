@@ -794,6 +794,7 @@ export type Database = {
           expires_at: string
           live_id: string
           passenger_id: string
+          people: number
           pickup_note: string | null
         }
         Insert: {
@@ -801,6 +802,7 @@ export type Database = {
           expires_at?: string
           live_id: string
           passenger_id: string
+          people?: number
           pickup_note?: string | null
         }
         Update: {
@@ -808,6 +810,7 @@ export type Database = {
           expires_at?: string
           live_id?: string
           passenger_id?: string
+          people?: number
           pickup_note?: string | null
         }
         Relationships: [
@@ -1770,7 +1773,7 @@ export type Database = {
         Returns: undefined
       }
       claim_live_seat: {
-        Args: { live: string; pickup_note?: string }
+        Args: { live: string; people?: number; pickup_note?: string }
         Returns: undefined
       }
       confirm_booking: { Args: { booking: string }; Returns: undefined }
@@ -1928,6 +1931,17 @@ export type Database = {
         }[]
       }
       my_hijri_offset: { Args: never; Returns: number }
+      my_live_defaults: {
+        Args: never
+        Returns: {
+          last_fare: number
+          last_from: string
+          last_stand: string
+          last_to: string
+          recent_fares: number[]
+          recent_stands: string[]
+        }[]
+      }
       my_village: { Args: never; Returns: string }
       my_village_path: { Args: never; Returns: unknown }
       my_weather_point: {

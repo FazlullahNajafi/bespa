@@ -120,6 +120,10 @@ export default function TransportScreen() {
   const board = useLiveBoard(hasVillage);
   const claim = useClaimLiveSeat();
 
+  // Per van, not one number for the board: two vans are two separate decisions, and a
+  // size chosen on one has nothing to say about the next.
+  const [party, setParty] = useState<Record<string, number>>({});
+
   const rows = useMemo(() => trips.data ?? [], [trips.data]);
 
   // Filtered on the client: the query already caps at 50 rows for the whole district,
@@ -140,7 +144,7 @@ export default function TransportScreen() {
 
   async function onClaim(liveId: string) {
     setNote(null);
-    const result = await claim.mutateAsync({ liveId });
+    const result = await claim.mutateAsync({ liveId, people: party[liveId] ?? 1 });
     setNote(result.ok ? 'rides.board.claimSent' : `errors.${result.code}`);
   }
 
@@ -284,6 +288,8 @@ export default function TransportScreen() {
                   ride={ride}
                   me={session?.user.id ?? null}
                   claiming={claim.isPending}
+                  party={party[ride.id] ?? 1}
+                  onParty={(people) => setParty((all) => ({ ...all, [ride.id]: people }))}
                   onClaim={() => void onClaim(ride.id)}
                 />
               ))}

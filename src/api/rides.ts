@@ -509,16 +509,60 @@ export function useEndLive() {
   });
 }
 
+/**
+ * What this driver has charged and where they have waited before.
+ *
+ * Going live asked for a fare and a stand as free text every time, which is two
+ * keyboards at a stand in winter — spec 04.4 calls this screen "three taps" and it
+ * was not. The answer is the driver's own history offered as chips: never a suggested
+ * price, because a fare nobody charged is both invented data (spec 01.8 #4) and an
+ * argument at the stand.
+ *
+ * Empty for a driver's first ride, which is correct — there is nothing to offer, and
+ * the fields are still there.
+ */
+export function useMyLiveDefaults(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.rides.liveDefaults(),
+    enabled,
+    // Their own past choices. Stale only after they go live again, which invalidates.
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<LiveDefaults> => {
+      const { data, error } = await supabase.rpc('my_live_defaults');
+      if (error) throw error;
+      const row = data?.[0];
+      return {
+        lastFrom: row?.last_from ?? null,
+        lastTo: row?.last_to ?? null,
+        fares: (row?.recent_fares ?? []).map(Number).filter((n) => Number.isFinite(n)),
+        stands: row?.recent_stands ?? [],
+      };
+    },
+  });
+}
+
+export type LiveDefaults = {
+  lastFrom: string | null;
+  lastTo: string | null;
+  /** Distinct fares this driver has charged, commonest first. */
+  fares: number[];
+  /** Stands this driver has named before, commonest first. */
+  stands: string[];
+};
+
 export function useClaimLiveSeat() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (args: {
       liveId: string;
       pickupNote?: string | null;
+      /** How many are walking over together; the server clamps it to 1-8. */
+      people?: number;
     }): Promise<RideResult<true>> => {
       const { error } = await supabase.rpc('claim_live_seat', {
         live: args.liveId,
         pickup_note: args.pickupNote ?? undefined,
+        people: args.people ?? 1,
       });
       if (error) return { ok: false, code: toErrorCode(error) };
       return { ok: true, data: true };
