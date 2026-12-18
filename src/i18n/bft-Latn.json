@@ -18,7 +18,8 @@
       "title": "Account chik chos",
       "subtitle": "Yeres eekana yari yul po choose bachin",
       "toSignIn": "Account snala yta? Sign in bos",
-      "checkEmail": "Email po check bos"
+      "checkEmail": "Email po check bos",
+      "checkEmailSlow": "Du sirf minute chik gor chin, ya email po spam maing yong chin. Agar met na rig Google nambo bos - adus sidha sign in cha chin"
     },
     "fields": {
       "name": "Mintags sak",
@@ -68,7 +69,7 @@
     }
   },
   "home": {
-    "yourVillage": "Yinit rangyul",
+    "yourVillage": "Yinti rangyul",
     "greetingNamed": "Salam, {{name}}"
   },
   "weather": {

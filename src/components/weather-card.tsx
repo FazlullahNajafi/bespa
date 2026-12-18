@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
+import type { TFunction } from 'i18next';
 import { Icon } from '@/components/icon';
 import { conditionOf, useWeather, type WeatherDay } from '@/api/weather';
+import { ltr } from '@/lib/bidi';
 import { fontFamily, radius, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
 
@@ -48,7 +50,7 @@ export function WeatherCard({ coords, placeName }: Props) {
               village: placeName ?? '',
             })}
           >
-            {nowC}°
+            {ltr(`${nowC}°`)}
           </Text>
           <Text style={[type.caption, { color: colors.onPrimary, opacity: 0.85 }]} numberOfLines={1}>
             {t(now.labelKey)}
@@ -61,7 +63,7 @@ export function WeatherCard({ coords, placeName }: Props) {
             {t('weather.feelsLike')}
           </Text>
           <Text style={[type.bodySmall, styles.feelsValue, { color: colors.onPrimary }]}>
-            {feelsLikeC}°
+            {ltr(`${feelsLikeC}°`)}
           </Text>
         </View>
       </View>
@@ -89,7 +91,7 @@ function Day({ day, index }: { day: WeatherDay; index: number }) {
       ? t('weather.today')
       : index === 1
         ? t('weather.tomorrow')
-        : weekdayOf(day.date);
+        : weekdayOf(day.date, t);
 
   return (
     <View
@@ -101,16 +103,26 @@ function Day({ day, index }: { day: WeatherDay; index: number }) {
       </Text>
       <Icon name={icon} size={18} color={colors.onPrimary} />
       <Text style={[type.caption, styles.dayTemp, { color: colors.onPrimary }]} numberOfLines={1}>
-        {Math.round(day.maxC)}° / {Math.round(day.minC)}°
+        {ltr(`${Math.round(day.maxC)}° / ${Math.round(day.minC)}°`)}
       </Text>
     </View>
   );
 }
 
-function weekdayOf(iso: string) {
+/**
+ * The day's name, from our own strings.
+ *
+ * `toLocaleDateString` was asked with `undefined`, which means the *device's* language,
+ * not the app's — so a phone set to English showed "Sun" in the middle of an Urdu card.
+ * Passing `i18n.language` would only move the problem: it then depends on Hermes
+ * carrying full locale data for every language this app offers, and Purgi has none
+ * anywhere. The calendar already names the seven days in each language, and two sets
+ * that could disagree is worse than one.
+ */
+function weekdayOf(iso: string, t: TFunction) {
   const parsed = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString(undefined, { weekday: 'short' });
+  return t(`calendar.weekday.${parsed.getDay()}`);
 }
 
 const styles = StyleSheet.create({
