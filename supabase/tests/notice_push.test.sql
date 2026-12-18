@@ -9,7 +9,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 set search_path = public, extensions;
 
@@ -131,6 +131,38 @@ select is(
   (select count(*)::int from devices where user_id = '00000000-0000-0000-0000-0000000000a1'),
   0,
   'a token Expo has rejected is dropped rather than pushed into forever');
+
+-- ---------------------------------------------------------------------------
+-- The trigger that makes a notice arrive now
+-- ---------------------------------------------------------------------------
+--
+-- Latency, not delivery: the scheduled job is still what guarantees a notice lands.
+-- These pin the shape, because getting it wrong is silent in both directions — a row
+-- trigger would fire forty times for one import, and a trigger that raised on missing
+-- configuration would stop a sarpanch publishing at all.
+
+select is(
+  (select tgtype::int & 1 from pg_trigger where tgname = 'notices_push_at_once'),
+  0,
+  'the push trigger is statement-level, so importing forty notices pokes the sender '
+  'once and not forty times');
+
+select is(
+  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'notice_push_now'
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+  0,
+  'and no villager may call it — it is the database poking an endpoint, not a feature');
+
+-- Every other test in this file has already inserted notices with no Vault entries
+-- configured. That they all passed is the assertion; this states it out loud.
+select lives_ok(
+  $$ insert into notices (geo_unit_id, title, body, category, published_by, source)
+     values ('00000000-0000-0000-0000-0000000000a0',
+             'Published with nothing configured', 'body', 'general',
+             '00000000-0000-0000-0000-0000000000a1', 'local') $$,
+  'publishing still works on a project where the push secret was never set, because '
+  'an unconfigured trigger must be quiet rather than fatal');
 
 select * from finish();
 rollback;
