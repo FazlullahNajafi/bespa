@@ -856,7 +856,8 @@
     "seatFacing": {
       "backward": "This seat faces backwards."
     },
-    "facingNote": "The middle three seats face backwards, towards the seats behind them."
+    "facingNote": "The middle three seats face backwards, towards the seats behind them.",
+    "pastBookings": "Already travelled"
   },
   "driver": {
     "title": "Confirm you drive a taxi",

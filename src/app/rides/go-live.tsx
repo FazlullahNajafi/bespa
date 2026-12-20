@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { useTranslation } from '@/i18n';
@@ -8,6 +8,7 @@ import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
+import { CountStepper } from '@/components/count-stepper';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { StatusPill } from '@/components/status-pill';
@@ -28,7 +29,7 @@ import { useGeoUnit } from '@/api/geo';
 import { useSession } from '@/store/session';
 import { getFix } from '@/lib/location';
 import { COUNTRY_CODE, fromE164, isValidNational, toE164 } from '@/lib/phone';
-import { fontFamily, radius, space, type } from '@/theme/tokens';
+import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
 
 /**
@@ -423,67 +424,36 @@ export default function GoLiveScreen() {
       <Text style={[type.bodySmall, styles.heading, { color: colors.text }]}>
         {t('rides.board.seatsNow')}
       </Text>
-      <View style={styles.stepper}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('rides.board.minusSeat')}
-          onPress={() => setSeatsCount((n) => Math.max(0, n - 1))}
-          style={[styles.step, { borderColor: colors.border, backgroundColor: colors.surface }]}
-        >
-          <Text style={[type.display, { color: colors.primary }]}>−</Text>
-        </Pressable>
+      <CountStepper
+        value={seats}
+        onChange={setSeatsCount}
+        max={cap}
+        decreaseLabel={t('rides.board.minusSeat')}
+        increaseLabel={t('rides.board.plusOne')}
+      />
 
-        <Text style={[type.display, styles.count, { color: colors.text }]}>{seats}</Text>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="+1"
-          onPress={() => setSeatsCount((n) => Math.min(cap, n + 1))}
-          style={[styles.step, { borderColor: colors.border, backgroundColor: colors.surface }]}
-        >
-          <Text style={[type.display, { color: colors.primary }]}>+</Text>
-        </Pressable>
-      </View>
-
-      {/* What this driver has charged before, as taps.
+      {/* What this driver has charged before, as taps, under the field's own label.
 
           The field stays underneath: a one-off fare still has to be typeable, and a
           driver on their first ride has no history, so chips alone would be a dead
           row. Nothing here is a suggestion — every number is one they set themselves,
           because a price the app invented is both fake data (spec 01.8 #4) and an
           argument at the stand. */}
-      {usual.data?.fares.length ? (
-        <View style={styles.usual}>
-          {usual.data.fares.map((amount) => (
-            <Chip
-              key={amount}
-              label={`₹${amount}`}
-              selected={fare === String(amount)}
-              onPress={() => setFare(fare === String(amount) ? '' : String(amount))}
-            />
-          ))}
-        </View>
-      ) : null}
       <TextField
         label={t('rides.board.fare')}
         value={fare}
         onChangeText={setFare}
         keyboardType="numeric"
         maxLength={5}
+        shortcuts={usual.data?.fares.map((amount) => (
+          <Chip
+            key={amount}
+            label={`₹${amount}`}
+            selected={fare === String(amount)}
+            onPress={() => setFare(fare === String(amount) ? '' : String(amount))}
+          />
+        ))}
       />
-
-      {usual.data?.stands.length ? (
-        <View style={styles.usual}>
-          {usual.data.stands.map((place) => (
-            <Chip
-              key={place}
-              label={place}
-              selected={stand === place}
-              onPress={() => setStand(stand === place ? '' : place)}
-            />
-          ))}
-        </View>
-      ) : null}
       <TextField
         label={t('rides.board.stand')}
         hint={t('rides.board.standHint')}
@@ -491,6 +461,14 @@ export default function GoLiveScreen() {
         onChangeText={setStand}
         maxLength={80}
         autoCapitalize="sentences"
+        shortcuts={usual.data?.stands.map((place) => (
+          <Chip
+            key={place}
+            label={place}
+            selected={stand === place}
+            onPress={() => setStand(stand === place ? '' : place)}
+          />
+        ))}
       />
       <TextField
         label={t('rides.phone')}
@@ -518,14 +496,4 @@ const styles = StyleSheet.create({
   liveTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   seatRow: { flexDirection: 'row', gap: space.sm },
   departGap: { height: space.lg },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  step: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  count: { minWidth: 48, textAlign: 'center' },
 });

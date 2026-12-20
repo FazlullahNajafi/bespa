@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { layout, radius, space, type } from '@/theme/tokens';
@@ -13,6 +14,17 @@ type Props = TextInputProps & {
    * in the box rather than in the label, where it would read as a separate fact.
    */
   prefix?: string;
+  /**
+   * Shortcut chips, drawn between the label and the box.
+   *
+   * They belong *inside* the field rather than above it. Placed above, they sit above
+   * the label too — and on the go-live screen that put three "₹40 ₹60 ₹48" buttons on
+   * screen with the words "Fare per person" underneath them, so the chips read as
+   * belonging to the seat stepper above and the label read as belonging to the empty
+   * box below. Found on the device; it is invisible in the code, where the chips are
+   * plainly written next to the field they fill.
+   */
+  shortcuts?: ReactNode;
 };
 
 /**
@@ -20,7 +32,7 @@ type Props = TextInputProps & {
  * disappears the moment typing starts, which is exactly when a user with low literacy or
  * an unfamiliar script needs it most (spec 08.6).
  */
-export function TextField({ label, hint, error, prefix, ...props }: Props) {
+export function TextField({ label, hint, error, prefix, shortcuts, ...props }: Props) {
   const colors = useColors();
 
   const field = (
@@ -45,6 +57,8 @@ export function TextField({ label, hint, error, prefix, ...props }: Props) {
   return (
     <View style={styles.wrapper}>
       <Text style={[type.bodySmall, { color: colors.textSecondary }]}>{label}</Text>
+
+      {shortcuts ? <View style={styles.shortcuts}>{shortcuts}</View> : null}
 
       {prefix ? (
         <View
@@ -86,6 +100,7 @@ export function TextField({ label, hint, error, prefix, ...props }: Props) {
 }
 
 const styles = StyleSheet.create({
+  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xs },
   wrapper: {
     gap: space.xs,
   },

@@ -32,16 +32,22 @@ function BookingCard({
   onOpen,
   onCancel,
   cancelling,
+  past,
 }: {
   booking: Booking;
   onOpen: () => void;
   onCancel: () => void;
   cancelling: boolean;
+  /** The day has been and gone. There is nothing left to cancel. */
+  past: boolean;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
   const trip = booking.trip;
-  const live = booking.status === 'requested' || booking.status === 'confirmed';
+  // Status alone is not enough: a booking confirmed for a trip that left six weeks ago
+  // is still `confirmed`, and offering to cancel it invites somebody to try undoing a
+  // journey they have already taken.
+  const live = !past && (booking.status === 'requested' || booking.status === 'confirmed');
 
   return (
     <Card>
@@ -113,11 +119,33 @@ export default function MyBookingsScreen() {
   const trips = useMyTrips(me);
   const cancel = useCancelBooking();
 
-  const mine = useMemo(
-    () => (bookings.data ?? []).filter((b) => b.passenger_id === me),
-    [bookings.data, me],
-  );
-  const driving = useMemo(() => trips.data ?? [], [trips.data]);
+  // Ordered by the day of the journey, not the day it was booked.
+  //
+  // The query sorts on `created_at`, which is the wrong clock: a seat booked in
+  // October for a trip in January sits above tomorrow's. And nothing separated past
+  // from future at all, so the top of this screen was a booking from 10 November with
+  // a live "Cancel this booking" under it — found by opening the screen on a phone.
+  const { upcoming, past, driving } = useMemo(() => {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    // `departure_date` is a plain YYYY-MM-DD, so it is read as local midnight — the
+    // day as the village keeps it, not as UTC would shift it.
+    const dayOf = (date: string) => new Date(`${date}T00:00:00`).getTime();
+    const gone = (date: string | undefined) =>
+      date !== undefined && dayOf(date) < midnight.getTime();
+
+    const ours = (bookings.data ?? []).filter((b) => b.passenger_id === me);
+    const soonestFirst = (a: Booking, b: Booking) =>
+      dayOf(a.trip?.departure_date ?? '') - dayOf(b.trip?.departure_date ?? '');
+
+    return {
+      upcoming: ours.filter((b) => !gone(b.trip?.departure_date)).sort(soonestFirst),
+      past: ours.filter((b) => gone(b.trip?.departure_date)).sort((a, b) => soonestFirst(b, a)),
+      driving: [...(trips.data ?? [])].sort(
+        (a, b) => dayOf(b.departure_date) - dayOf(a.departure_date),
+      ),
+    };
+  }, [bookings.data, trips.data, me]);
 
   return (
     <Screen>
@@ -129,16 +157,17 @@ export default function MyBookingsScreen() {
         <ActivityIndicator accessibilityLabel={t('common.loading')} color={colors.primary} />
       ) : bookings.isError ? (
         <Banner message={t('errors.unknown')} tone="danger" />
-      ) : mine.length === 0 ? (
+      ) : upcoming.length === 0 && past.length === 0 ? (
         <Card>
           <EmptyState icon="car" message={t('rides.empty')} />
         </Card>
       ) : (
         <View style={styles.list}>
-          {mine.map((booking) => (
+          {upcoming.map((booking) => (
             <BookingCard
               key={booking.id}
               booking={booking}
+              past={false}
               cancelling={cancel.isPending}
               onOpen={() =>
                 router.push({ pathname: '/rides/[id]', params: { id: booking.trip_id } })
@@ -148,6 +177,31 @@ export default function MyBookingsScreen() {
           ))}
         </View>
       )}
+
+      {/* Kept, not hidden: the booking code is how a dispute about a journey already
+          taken is settled, and a villager who paid for a seat should be able to find
+          it again. Below the ones still to come, and with nothing left to cancel. */}
+      {past.length > 0 ? (
+        <>
+          <Text style={[type.bodySmall, styles.heading, { color: colors.text }]}>
+            {t('rides.pastBookings')}
+          </Text>
+          <View style={styles.list}>
+            {past.map((booking) => (
+              <BookingCard
+                key={booking.id}
+                booking={booking}
+                past
+                cancelling={false}
+                onOpen={() =>
+                  router.push({ pathname: '/rides/[id]', params: { id: booking.trip_id } })
+                }
+                onCancel={() => undefined}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
 
       {driving.length > 0 ? (
         <>

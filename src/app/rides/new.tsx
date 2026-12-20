@@ -7,6 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { CountStepper } from '@/components/count-stepper';
 import { Chip } from '@/components/chip';
 import { DatePicker } from '@/components/date-picker';
 import { Icon } from '@/components/icon';
@@ -89,7 +90,10 @@ export default function NewTripScreen() {
   const [date, setDate] = useState('');
   const [when, setWhen] = useState<string | null>(null);
   const [price, setPrice] = useState('');
-  const [seats, setSeats] = useState('');
+  // A number from 1 to however many the van seats, so a stepper and not a keyboard.
+  // Starts at 1: a driver who posts a trip is selling at least one seat, and a zero
+  // would be a trip nobody can book.
+  const [seats, setSeats] = useState(1);
   const [pickup, setPickup] = useState('');
   const [phone, setPhone] = useState<string | undefined>();
   const [note, setNote] = useState<{ key: string; bad: boolean } | null>(null);
@@ -128,14 +132,16 @@ export default function NewTripScreen() {
       setNote({ key: 'rides.needPrice', bad: true });
       return;
     }
-    const seatCount = Number(seats);
+    // The stepper cannot produce anything outside 1..vehicle.seats, so these two are
+    // now a backstop rather than the first line — kept because `create_trip` enforces
+    // the same rule and a screen that silently disagreed with the server would be
+    // worse than one that repeats it.
+    const seatCount = seats;
     if (!Number.isInteger(seatCount) || seatCount < 1) {
       setNote({ key: 'rides.needSeats', bad: true });
       return;
     }
     if (seatCount > vehicle.seats) {
-      // The server refuses this too; catching it here puts the message next to the field
-      // instead of making a round trip to say so.
       setNote({ key: 'rides.tooManySeats', bad: true });
       return;
     }
@@ -325,16 +331,19 @@ export default function NewTripScreen() {
             maxLength={6}
           />
         </View>
-        <View style={styles.half}>
-          <TextField
-            label={t('rides.seatsOnSale')}
-            value={seats}
-            onChangeText={setSeats}
-            keyboardType="number-pad"
-            maxLength={2}
-          />
-        </View>
       </View>
+
+      <Text style={[type.bodySmall, styles.fieldLabel, { color: colors.textSecondary }]}>
+        {t('rides.seatsOnSale')}
+      </Text>
+      <CountStepper
+        value={seats}
+        onChange={setSeats}
+        min={1}
+        max={vehicle?.seats ?? 1}
+        decreaseLabel={t('rides.board.minusOne')}
+        increaseLabel={t('rides.board.plusOne')}
+      />
 
       {/* 6 — the number passengers call */}
       <TextField
@@ -368,6 +377,7 @@ export default function NewTripScreen() {
 }
 
 const styles = StyleSheet.create({
+  fieldLabel: { paddingTop: space.md },
   heading: { fontFamily: fontFamily.semibold, fontWeight: '600', paddingTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
