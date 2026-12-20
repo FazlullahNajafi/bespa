@@ -1,10 +1,9 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import {
   HERE_METRES,
   formatDistance,
-  mapsLink,
   metresBetween,
   type Point,
 } from '@/lib/distance';
@@ -48,6 +47,7 @@ export function LiveRideCard({
   party,
   onParty,
   from,
+  onMap,
 }: {
   ride: LiveRide;
   /** The signed-in user, so a driver is not offered a seat in their own van. */
@@ -63,6 +63,8 @@ export function LiveRideCard({
    * is a bonus, never the reason the card works.
    */
   from: Point | null;
+  /** Open the map on this van. Only called when the van has said where it is. */
+  onMap: () => void;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -133,22 +135,23 @@ export function LiveRideCard({
         </Text>
       ) : null}
 
-      {/* How far the van is, when both ends are known.
+      {/* Where the van is, whenever the van has said.
 
-          The driver has to have turned sharing on AND the reader has to have allowed
-          their own location — and either missing means no line at all, rather than a
-          placeholder. A row saying "distance unavailable" is noise on a card someone
-          reads at a stand in the cold. */}
-      {away !== null ? (
+          The distance needs both ends — the driver sharing AND the reader's own
+          location — but the map needs only the van, so a reader who has refused
+          location still gets the map and simply no number with it. Neither is a
+          placeholder: with nothing to show, the row is not there at all, because
+          "distance unavailable" is noise on a card read at a stand in the cold. */}
+      {at !== null ? (
         <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={t('rides.board.openInMaps')}
-          onPress={() => void Linking.openURL(mapsLink(at as Point, `${ride.from_label} → ${ride.to_label}`))}
+          accessibilityRole="button"
+          accessibilityLabel={t('rides.board.seeOnMap')}
+          onPress={onMap}
           style={styles.away}
         >
           <Icon name="pin" size={16} color={colors.primary} />
           <Text style={[type.caption, styles.awayText, { color: colors.primary }]}>
-            {away}
+            {away ?? t('rides.board.seeOnMap')}
           </Text>
         </Pressable>
       ) : null}

@@ -286,11 +286,33 @@ distances, Directions, the 150 m duplicate check — is unaffected, and the coor
 column was always required.
 
 `docs/setting-up-the-map.md` is the step-by-step for turning it on if billing ever
-appears; `git show 1a1e7a2 -- src/components/place-map.tsx` is the component. A
-key-free route also exists — OSM raster tiles in a WebView — and is not built.
+appears; `git show 1a1e7a2 -- src/components/place-map.tsx` is the component.
 
-**`version` is 0.2.0 and stays there.** It went up for the maps module, which is gone, but
-the 0.1.0 builds also predate `cameraPermission: false`, which changes the manifest. The
+**The key-free route is now built, for the live board only.**
+`src/components/osm-map-page.ts` draws OpenStreetMap raster tiles in a WebView —
+`react-native-webview`, no key, no billing, no account — and `src/app/rides/where.tsx`
+shows a van on it. Hand-rolled rather than Leaflet: the Web Mercator formulas and tile
+loading are forty lines, where Leaflet would be 140 KB inlined to get pan, pinch and a
+marker. Zoom is whole steps only, because a raster tile scaled between zooms is a
+blurred one.
+
+Three things about it are easy to undo by accident. **The HTML is built once**
+(`useMemo` with an empty dependency list) and positions are pushed in afterwards with
+`injectJavaScript`; rebuild it on every render and the board's twenty-second refetch
+reloads the document, throwing away wherever the reader had panned to. **The
+attribution and the `userAgent` are what OSM's tile policy asks for** — their tiles are
+a volunteer service for modest use, and three villages are modest, but growth past that
+needs a paid provider and nothing else changes. **`src/components/osm-map-page.test.ts`
+asserts both**, plus that `window.setPositions` still exists, because renaming it
+breaks nothing visibly: the map still draws and the pin simply never moves again.
+
+Places still has no map and no drop-a-pin — the component above takes a point and shows
+it, where Places needs to *choose* one.
+
+**`version` is 0.3.0.** It went to 0.2.0 for the maps module, which is gone, but the
+0.1.0 builds also predate `cameraPermission: false`, which changes the manifest; 0.3.0
+is `react-native-webview`, which is native code, so a 0.2.0 build cannot run the map and
+an OTA update reaching one would crash on the import rather than degrade. The
 `appVersion` runtime policy means the version string is the only thing separating builds
 whose native side differs, so it must not go back down.
 

@@ -53,8 +53,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
    * differs. It went up for `react-native-maps`, which has since been dropped — but the
    * 0.1.0 builds also predate `cameraPermission: false`, which changes the manifest, so
    * they are a different binary either way and must not share a runtime version.
+   *
+   * 0.3.0 adds `react-native-webview`, which is native code: a 0.2.0 build cannot run
+   * the map, and an OTA update that reached one would crash on the import rather than
+   * degrade. The number has to move for the channel to keep them apart.
    */
-  version: '0.2.0',
+  version: '0.3.0',
   orientation: 'portrait',
   scheme: ids.scheme,
   userInterfaceStyle: 'automatic',

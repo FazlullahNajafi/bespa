@@ -310,7 +310,10 @@ export default function TransportScreen() {
                   from={here}
                   party={party[ride.id] ?? 1}
                   onParty={(people) => setParty((all) => ({ ...all, [ride.id]: people }))}
-                  onClaim={() => void onClaim(ride.id)}
+                  onMap={() =>
+                router.push({ pathname: '/rides/where', params: { id: ride.id } })
+              }
+              onClaim={() => void onClaim(ride.id)}
                 />
               ))}
             </View>

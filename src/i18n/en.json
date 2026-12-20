@@ -847,7 +847,13 @@
       "here": "At the stand",
       "awayM": "{{value}} m away",
       "awayKm": "{{value}} km away",
-      "openInMaps": "Open in maps"
+      "openInMaps": "Open in maps",
+      "seeOnMap": "See on map",
+      "vanPin": "The van",
+      "youPin": "You",
+      "noPosition": "This van is not saying where it is right now.",
+      "mapOffline": "The map needs a connection. Everything else on this screen works without one.",
+      "fixAgo": "Seen {{minutes}} min ago"
     },
     "tripNote": "Anything to tell passengers?",
     "tripNoteHint": "Optional. For example: I can collect you from your house in town.",

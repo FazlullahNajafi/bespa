@@ -12,9 +12,11 @@
 > spec 03.2 step 5: a place can only be added from where you are standing, because "use
 > my current location" is the only way left to set a coordinate.
 >
-> **If the pin-drop turns out to matter**, there is a key-free route — OpenStreetMap
-> raster tiles rendered by Leaflet inside a WebView, no account and no card. It is more
-> work than this page and it is not built.
+> **The key-free route is now half-built.** OpenStreetMap raster tiles in a WebView —
+> no account and no card — draw the live board's "where is the van" map
+> (`src/components/osm-map-page.ts`). It shows a point; it does not yet let anybody
+> choose one, which is what a pin-drop is. Extending it to Places means adding a
+> centre-crosshair and reading the centre back out, not starting again.
 
 If you do turn billing on, the steps below take about twenty minutes, in four parts, and
 end with `react-native-maps` being reinstalled:
