@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { StyleSheet, TurboModuleRegistry, View } from 'react-native';
+import type WebViewType from 'react-native-webview';
 
 import { mapPage } from '@/components/osm-map-page';
 import type { Point } from '@/lib/distance';
@@ -40,6 +40,41 @@ type Props = {
  * service offered for modest use, which three villages are; if Bespa ever grows past
  * that, this is the component that needs a paid tile provider, and nothing else changes.
  */
+type WebViewModule = typeof import('react-native-webview');
+
+let cached: WebViewModule | null | undefined;
+
+/**
+ * react-native-webview, if this binary has it.
+ *
+ * Same treatment `lib/location.ts` gives expo-location, and for the same reason: the
+ * WebView is native code added in 0.3.0, so every build before that lacks it, and a
+ * top-level import takes the whole app down with "RNCWebViewModule could not be found"
+ * the moment the router touches this file. One missing map is the correct failure; a
+ * crash on opening the live board is not.
+ *
+ * `getEnforcing` is what throws, so ask with `get`, which answers null.
+ */
+function webviewModule(): WebViewModule | null {
+  if (cached !== undefined) return cached;
+  if (!TurboModuleRegistry.get('RNCWebViewModule')) {
+    cached = null;
+    return cached;
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    cached = require('react-native-webview') as WebViewModule;
+  } catch {
+    cached = null;
+  }
+  return cached;
+}
+
+/** Whether this build can draw a map at all, so a screen can offer something else. */
+export function canDrawMap(): boolean {
+  return webviewModule() !== null;
+}
+
 export function OsmMap({
   van,
   me,
@@ -52,7 +87,8 @@ export function OsmMap({
   border,
   offlineMessage,
 }: Props) {
-  const webview = useRef<WebView>(null);
+  const webview = useRef<WebViewType>(null);
+  const mod = webviewModule();
 
   // Built once, deliberately.
   //
@@ -72,6 +108,9 @@ export function OsmMap({
       `window.setPositions(${JSON.stringify(van)}, ${JSON.stringify(me)}); true;`,
     );
   }, [van, me]);
+
+  if (!mod) return null;
+  const WebView = mod.WebView;
 
   return (
     <View style={[styles.frame, { borderColor: border, backgroundColor: surface }]}>

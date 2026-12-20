@@ -7,7 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-import { OsmMap } from '@/components/osm-map';
+import { OsmMap, canDrawMap } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
 import { useLiveBoard } from '@/api/rides';
 import { useSession } from '@/store/session';
@@ -101,6 +101,13 @@ export default function WhereIsTheVan() {
             </Text>
           </View>
 
+          {/* An older binary has no WebView and never will — the map arrived with
+              native code in 0.3.0. Rather than a blank rectangle, that build keeps
+              exactly what it had before: the distance, and the button below that
+              hands the coordinate to whatever maps app the phone has. */}
+          {!canDrawMap() ? (
+            <Banner message={t('rides.board.mapNeedsUpdate')} tone="info" />
+          ) : (
           <View style={styles.map}>
             <OsmMap
               van={van}
@@ -115,6 +122,7 @@ export default function WhereIsTheVan() {
               border={colors.border}
             />
           </View>
+          )}
 
           <View style={styles.key}>
             <View style={[styles.dot, { backgroundColor: colors.danger }]} />
