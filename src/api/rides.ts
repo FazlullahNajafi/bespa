@@ -117,6 +117,22 @@ export function seatTakeable(seat: TripSeat, me: string | null, now = Date.now()
 // ---------------------------------------------------------------------------
 
 /** Trips on a corridor and date. District-wide: a trip is not village-scoped. */
+/**
+ * Today, as the village keeps it.
+ *
+ * `toISOString().slice(0, 10)` was here and is the UTC day, which in Kargil is the
+ * previous one between midnight and half past five every morning — so for five and a
+ * half hours a night the board offered yesterday's trips. It errs towards showing one
+ * too many rather than hiding one, which is why it survived; it is still the wrong
+ * clock, and `departure_date` is a plain date that means the day there, not in London.
+ */
+function todayInThisVillage(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function useTrips(args: { from?: string; to?: string; date?: string }) {
   return useQuery({
     queryKey: keys.rides.trips(args.from ?? null, args.to ?? null, args.date ?? null),
@@ -133,7 +149,7 @@ export function useTrips(args: { from?: string; to?: string; date?: string }) {
         // somebody to a stand at five in the morning. Anyone who had booked still sees
         // it under My bookings, which reads bookings rather than the board.
         .in('status', ['open', 'filling', 'confirmed'])
-        .gte('departure_date', new Date().toISOString().slice(0, 10))
+        .gte('departure_date', todayInThisVillage())
         .order('departure_date')
         .limit(50);
 
