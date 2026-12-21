@@ -854,7 +854,9 @@
       "noPosition": "This van is not saying where it is right now.",
       "mapOffline": "The map needs a connection. Everything else on this screen works without one.",
       "fixAgo": "Seen {{minutes}} min ago",
-      "mapNeedsUpdate": "The map needs a newer version of the app. Everything else here still works."
+      "mapNeedsUpdate": "The map needs a newer version of the app. Everything else here still works.",
+      "locationVague": "Your phone cannot see where it is clearly enough. Still trying.",
+      "roughly": "within about {{metres}} m"
     },
     "tripNote": "Anything to tell passengers?",
     "tripNoteHint": "Optional. For example: I can collect you from your house in town.",

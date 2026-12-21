@@ -2,6 +2,7 @@ import { mapPage } from './osm-map-page';
 
 const base = {
   van: { lat: 34.5578, lon: 76.1243 },
+  vanAccuracyM: null,
   me: null,
   vanLabel: 'The van',
   meLabel: 'You',
@@ -42,5 +43,21 @@ describe('the map page', () => {
 
   it('asks for tiles over https, by zoom, column and row', () => {
     expect(mapPage(base)).toContain("'https://tile.openstreetmap.org/'");
+  });
+});
+
+describe('the accuracy circle', () => {
+  it('scales metres by the latitude, not the equator', () => {
+    // 156543.03 m per pixel at zoom 0 is the equator's figure; at Kargil's 34.5° a
+    // pixel covers about a fifth less ground. Using the equator's number would draw
+    // the circle too small and tell the reader the fix is better than it is.
+    expect(mapPage({ ...base, vanAccuracyM: 120 })).toContain(
+      'Math.cos(van.lat * Math.PI / 180)',
+    );
+  });
+
+  it('passes the radius through, and null when the phone did not say', () => {
+    expect(mapPage({ ...base, vanAccuracyM: 120 })).toContain('vanAccuracy = 120');
+    expect(mapPage({ ...base, vanAccuracyM: null })).toContain('vanAccuracy = null');
   });
 });

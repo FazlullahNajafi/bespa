@@ -48,7 +48,18 @@ export function canLocate(): boolean {
   return locationModule() !== null;
 }
 
-export type Fix = { lat: number; lon: number };
+export type Fix = {
+  lat: number;
+  lon: number;
+  /**
+   * The radius in metres the handset thinks the truth lies within, when it says.
+   *
+   * Carried because a coordinate without it cannot be judged. The same two numbers
+   * mean "outside this house" from GPS and "somewhere in this valley" from a cell
+   * tower, and nothing in the pair says which.
+   */
+  accuracyM?: number;
+};
 
 export type FixResult =
   | { status: 'ok'; fix: Fix }
@@ -94,6 +105,30 @@ export async function getFixIfAllowed(): Promise<FixResult> {
  * that the user will spend looking at a spinner.
  */
 export async function getFix(): Promise<FixResult> {
+  return fix({ precise: false });
+}
+
+/**
+ * A coordinate good enough to draw on a map.
+ *
+ * `getFix` above is tuned for picking your village: `Balanced` accuracy and any last
+ * known position under five minutes old, because a village is hundreds of metres
+ * across and the GPS radio is expensive on these handsets. Live tracking reused it,
+ * and on this test phone it published three positions — two agreeing to 87 metres and
+ * one **8.2 kilometres** away. That third one was a cached tower fix, and the map drew
+ * it as confidently as the other two.
+ *
+ * So: the GPS radio, and a cached position only when it is both fresh and sharp. A
+ * driver sharing their position has already decided to spend the battery.
+ */
+export async function getPreciseFix(): Promise<FixResult> {
+  return fix({ precise: true });
+}
+
+/** Anything looser than this is not worth drawing on a map of a village. */
+export const USABLE_ACCURACY_M = 500;
+
+async function fix(opts: { precise: boolean }): Promise<FixResult> {
   const location = locationModule();
   if (!location) return { status: 'unsupported' };
 
@@ -106,16 +141,26 @@ export async function getFix(): Promise<FixResult> {
     // Location switched off at the system level: asking for a fix would hang.
     if (!(await location.hasServicesEnabledAsync())) return { status: 'unsupported' };
 
-    const last = await location.getLastKnownPositionAsync({ maxAge: 1000 * 60 * 5 });
+    const last = await location.getLastKnownPositionAsync({
+      maxAge: opts.precise ? 1000 * 30 : 1000 * 60 * 5,
+      // The argument that was missing. Without it the cache will happily hand back a
+      // tower fix accurate to two kilometres, which satisfies "recent" and nothing else.
+      requiredAccuracy: opts.precise ? 100 : undefined,
+    });
+
     const position =
       last ??
       (await location.getCurrentPositionAsync({
-        accuracy: location.Accuracy.Balanced,
+        accuracy: opts.precise ? location.Accuracy.High : location.Accuracy.Balanced,
       }));
 
     return {
       status: 'ok',
-      fix: { lat: position.coords.latitude, lon: position.coords.longitude },
+      fix: {
+        lat: position.coords.latitude,
+        lon: position.coords.longitude,
+        accuracyM: position.coords.accuracy ?? undefined,
+      },
     };
   } catch {
     // A fix fails routinely — indoors, in a narrow valley, with the radio cold. The

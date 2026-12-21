@@ -847,6 +847,7 @@ export type Database = {
           fare: number | null
           from_label: string
           id: string
+          last_accuracy_m: number | null
           last_lat: number | null
           last_lng: number | null
           located_at: string | null
@@ -865,6 +866,7 @@ export type Database = {
           fare?: number | null
           from_label: string
           id?: string
+          last_accuracy_m?: number | null
           last_lat?: number | null
           last_lng?: number | null
           located_at?: string | null
@@ -883,6 +885,7 @@ export type Database = {
           fare?: number | null
           from_label?: string
           id?: string
+          last_accuracy_m?: number | null
           last_lat?: number | null
           last_lng?: number | null
           located_at?: string | null
@@ -1899,6 +1902,7 @@ export type Database = {
       live_board: {
         Args: never
         Returns: {
+          accuracy_m: number
           claimed: number
           contact: string
           driver_id: string
@@ -2079,7 +2083,7 @@ export type Database = {
         Returns: undefined
       }
       set_live_location: {
-        Args: { lat: number; live: string; lng: number }
+        Args: { accuracy_m?: number; lat: number; live: string; lng: number }
         Returns: undefined
       }
       set_live_seats: {

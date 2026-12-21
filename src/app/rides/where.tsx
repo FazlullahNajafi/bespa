@@ -98,6 +98,9 @@ export default function WhereIsTheVan() {
             <Text style={[type.caption, { color: colors.textSecondary }]}>
               {ago !== null ? t('rides.board.fixAgo', { minutes: ago }) : ''}
               {away ? ` · ${away}` : ''}
+              {ride?.accuracy_m != null && ride.accuracy_m >= 50
+                ? ` · ${t('rides.board.roughly', { metres: Math.round(ride.accuracy_m) })}`
+                : ''}
             </Text>
           </View>
 
@@ -111,6 +114,7 @@ export default function WhereIsTheVan() {
           <View style={styles.map}>
             <OsmMap
               van={van}
+              vanAccuracyM={ride?.accuracy_m ?? null}
               me={me}
               vanLabel={t('rides.board.vanPin')}
               meLabel={t('rides.board.youPin')}

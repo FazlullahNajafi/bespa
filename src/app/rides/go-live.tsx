@@ -27,7 +27,7 @@ import { useAmVerifiedDriver } from '@/api/driver';
 import { useMyPrivate, useMyProfile } from '@/api/profile';
 import { useGeoUnit } from '@/api/geo';
 import { useSession } from '@/store/session';
-import { getFix } from '@/lib/location';
+import { USABLE_ACCURACY_M, getPreciseFix } from '@/lib/location';
 import { COUNTRY_CODE, fromE164, isValidNational, toE164 } from '@/lib/phone';
 import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -114,7 +114,7 @@ export default function GoLiveScreen() {
     let stopped = false;
 
     async function send() {
-      const fix = await getFix();
+      const fix = await getPreciseFix();
       if (stopped) return;
       if (fix.status !== 'ok') {
         // Turning the toggle back off is the honest answer: leaving it on with no
@@ -123,10 +123,19 @@ export default function GoLiveScreen() {
         setLocationNote(fix.status === 'denied' ? 'rides.board.locationDenied' : 'rides.board.locationFailed');
         return;
       }
+      // A fix the handset itself calls hopeless is dropped here as well as refused by
+      // the server, so the driver is told rather than left watching a toggle that is
+      // on while nothing reaches the board.
+      if (fix.fix.accuracyM !== undefined && fix.fix.accuracyM > USABLE_ACCURACY_M) {
+        setLocationNote('rides.board.locationVague');
+        return;
+      }
+      setLocationNote(null);
       await postFix.current.mutateAsync({
         liveId: liveId as string,
         lat: fix.fix.lat,
         lng: fix.fix.lon,
+        accuracyM: fix.fix.accuracyM,
       });
     }
 

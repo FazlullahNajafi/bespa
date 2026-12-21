@@ -8,6 +8,8 @@ import type { Point } from '@/lib/distance';
 type Props = {
   /** Where the van last said it was. The map opens here. */
   van: Point;
+  /** How far that might be out, in metres. Null when the handset did not say. */
+  vanAccuracyM: number | null;
   /** The reader's own position, if they have allowed it. */
   me: Point | null;
   vanLabel: string;
@@ -77,6 +79,7 @@ export function canDrawMap(): boolean {
 
 export function OsmMap({
   van,
+  vanAccuracyM,
   me,
   vanLabel,
   meLabel,
@@ -98,16 +101,16 @@ export function OsmMap({
   // while somebody was trying to look at the road ahead of it. Position updates go in
   // through injectJavaScript instead, below, and the document is never replaced.
   const html = useMemo(
-    () => mapPage({ van, me, vanLabel, meLabel, surface, text, primary, danger, border, offlineMessage }),
+    () => mapPage({ van, vanAccuracyM, me, vanLabel, meLabel, surface, text, primary, danger, border, offlineMessage }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
   useEffect(() => {
     webview.current?.injectJavaScript(
-      `window.setPositions(${JSON.stringify(van)}, ${JSON.stringify(me)}); true;`,
+      `window.setPositions(${JSON.stringify(van)}, ${JSON.stringify(me)}, ${JSON.stringify(vanAccuracyM)}); true;`,
     );
-  }, [van, me]);
+  }, [van, me, vanAccuracyM]);
 
   if (!mod) return null;
   const WebView = mod.WebView;

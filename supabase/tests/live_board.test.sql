@@ -16,7 +16,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(41);
 
 set search_path = public, extensions;
 
@@ -284,6 +284,43 @@ select is(
   (select lat from live_board()),
   34.553900::numeric,
   'and the board carries it to whoever is waiting');
+
+-- ## How sure the fix is travels with it, and a hopeless one does not travel at all
+
+select tests_become('00000000-0000-0000-0000-0000000e1101');
+select lives_ok(
+  $$ select set_live_location(
+       (select id from live_rides where driver_id = auth.uid() and ended_at is null),
+       34.553900, 76.131300, 35) $$,
+  'a fix can say how sure it is');
+
+select tests_become('00000000-0000-0000-0000-0000000e1102');
+select is(
+  (select accuracy_m from live_board()),
+  35::numeric,
+  'and the board carries the radius, so the map can draw a circle instead of a lie');
+
+-- The 8.2 km fix this phone actually produced. The handset knew it was a tower guess;
+-- nothing asked, and the map drew it as confidently as a GPS one.
+select tests_become('00000000-0000-0000-0000-0000000e1101');
+select lives_ok(
+  $$ select set_live_location(
+       (select id from live_rides where driver_id = auth.uid() and ended_at is null),
+       34.486237, 76.100645, 2000) $$,
+  'a hopeless fix is not an error — the driver did nothing wrong and cannot fix it');
+
+select tests_become('00000000-0000-0000-0000-0000000e1102');
+select is(
+  (select lat from live_board()),
+  34.553900::numeric,
+  'but it is ignored: the last position the phone was sure of still stands');
+
+reset role;
+select throws_ok(
+  $$ update live_rides set last_accuracy_m = 900 where last_lat is not null $$,
+  '23514',
+  null,
+  'and nothing can write a radius past 500 m straight into the table either');
 
 -- Freshness is evaluated on read, like every other expiry here.
 reset role;

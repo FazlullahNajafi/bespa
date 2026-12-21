@@ -11,6 +11,8 @@ import type { Point } from '@/lib/distance';
  */
 export function mapPage(o: {
   van: Point;
+  /** Metres the van's fix might be out by, drawn as a circle. Null when unknown. */
+  vanAccuracyM: number | null;
   me: Point | null;
   vanLabel: string;
   meLabel: string;
@@ -32,6 +34,9 @@ export function mapPage(o: {
   #map { position:absolute; inset:0; touch-action:none; }
   #layer { position:absolute; left:0; top:0; will-change:transform; }
   #layer img { position:absolute; width:256px; height:256px; border:0; display:block; }
+  /* Drawn under the pin, so the dot stays readable on top of it. */
+  #halo { position:absolute; border-radius:50%; background:${o.danger}22;
+          border:1px solid ${o.danger}66; pointer-events:none; }
   .pin { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:11px;
          border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
   #van { background:${o.danger}; }
@@ -51,6 +56,7 @@ export function mapPage(o: {
 <body>
 <div id="map">
   <div id="layer"></div>
+  <div id="halo" style="display:none"></div>
   <div class="pin" id="van" title="${esc(o.vanLabel)}"></div>
   <div class="pin" id="me" title="${esc(o.meLabel)}" style="display:none"></div>
 </div>
@@ -63,6 +69,7 @@ export function mapPage(o: {
   var TILE = 256, MINZ = 9, MAXZ = 18;
   var z = 15;
   var van = ${JSON.stringify(o.van)};
+  var vanAccuracy = ${JSON.stringify(o.vanAccuracyM)};
   var me = ${JSON.stringify(o.me)};
   var centre = null;              // world pixels at the current zoom
   var tiles = {};                 // key -> img, kept between draws so panning does not flicker
@@ -70,6 +77,7 @@ export function mapPage(o: {
 
   var layer = document.getElementById('layer');
   var vanPin = document.getElementById('van');
+  var halo = document.getElementById('halo');
   var mePin = document.getElementById('me');
   var warn = document.getElementById('warn');
 
@@ -118,8 +126,32 @@ export function mapPage(o: {
 
     layer.style.transform = 'translate(' + (-left) + 'px,' + (-top) + 'px)';
     place(vanPin, van, left, top);
+    drawHalo(left, top);
     if (me) { mePin.style.display = 'block'; place(mePin, me, left, top); }
     else { mePin.style.display = 'none'; }
+  }
+
+  /**
+   * The circle the van is somewhere inside.
+   *
+   * Metres become pixels through the Mercator scale at this latitude — one pixel is
+   * 156543.03 / 2^z metres at the equator and less as cos(lat) going north, so at
+   * Kargil's 34.5° the same circle is a fifth smaller than the naive figure. Drawing
+   * it with the equator's scale would tell the reader the fix is better than it is.
+   */
+  function drawHalo(left, top) {
+    if (!vanAccuracy) { halo.style.display = 'none'; return; }
+    var metresPerPixel = 156543.03392 * Math.cos(van.lat * Math.PI / 180) / Math.pow(2, z);
+    var r = vanAccuracy / metresPerPixel;
+    // Below a few pixels the circle is smaller than the dot and says nothing; the dot
+    // alone is then honest, because the fix really is that good.
+    if (r < 10) { halo.style.display = 'none'; return; }
+    var w = worldOf(van, z);
+    halo.style.display = 'block';
+    halo.style.width = (r * 2) + 'px';
+    halo.style.height = (r * 2) + 'px';
+    halo.style.left = (w.x - left - r) + 'px';
+    halo.style.top = (w.y - top - r) + 'px';
   }
 
   function place(el, p, left, top) {
@@ -194,8 +226,9 @@ export function mapPage(o: {
   // Called from React Native whenever the board brings a newer fix. It moves the pins
   // and leaves the view alone — following the van around the screen while somebody is
   // reading the map is not help.
-  window.setPositions = function (v, m) {
+  window.setPositions = function (v, m, accuracy) {
     van = v; me = m;
+    if (accuracy !== undefined) vanAccuracy = accuracy;
     draw();
   };
 

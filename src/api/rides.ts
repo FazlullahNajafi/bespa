@@ -448,6 +448,13 @@ export type LiveRide = {
   lat: number | null;
   lng: number | null;
   located_at: string | null;
+  /**
+   * How far out the van's position might be, in metres, or null.
+   *
+   * The map draws it as a circle rather than hiding it. A dot alone reads as "the van
+   * is there", which is true of a 20 m fix and a confident lie about a 400 m one.
+   */
+  accuracy_m: number | null;
 };
 
 /** What is left after the claims already pending are taken off. */
@@ -488,11 +495,14 @@ export function useSetLiveLocation() {
       liveId: string;
       lat: number;
       lng: number;
+      /** Metres the handset reported for this fix; undefined when it did not say. */
+      accuracyM?: number;
     }): Promise<RideResult<true>> => {
       const { error } = await supabase.rpc('set_live_location', {
         live: args.liveId,
         lat: args.lat,
         lng: args.lng,
+        accuracy_m: args.accuracyM ?? undefined,
       });
       if (error) return { ok: false, code: toErrorCode(error) };
       return { ok: true, data: true };
