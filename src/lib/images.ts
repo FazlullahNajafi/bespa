@@ -280,3 +280,30 @@ export async function pickResizeUpload(
     return { status: 'failed', reason: error instanceof Error ? error.message : String(error) };
   }
 }
+
+/**
+ * Cut a rectangle out of a photo and save it, returning the new file.
+ *
+ * The crop screen's one side effect. It deliberately does not resize: `pickAndResize`
+ * already shrank this to `MAX_EDGE`, and shrinking a second time would spend another
+ * JPEG generation to change nothing — the crop can only have made it smaller.
+ *
+ * Throws if the manipulator is missing, which the caller treats as "send the original":
+ * losing the photo is worse than sending it uncropped.
+ */
+export async function manipulate(
+  uri: string,
+  rect: { originX: number; originY: number; width: number; height: number },
+): Promise<string> {
+  const imageManipulator = manipulatorModule();
+  if (!imageManipulator) throw new Error('no manipulator');
+
+  const context = imageManipulator.ImageManipulator.manipulate(uri);
+  context.crop(rect);
+  const rendered = await context.renderAsync();
+  const saved = await rendered.saveAsync({
+    compress: QUALITY,
+    format: imageManipulator.SaveFormat.JPEG,
+  });
+  return saved.uri;
+}

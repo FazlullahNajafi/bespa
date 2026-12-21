@@ -21,6 +21,7 @@ import {
 import { useMyAdminUnits, useMyProfile } from '@/api/profile';
 import { useSession } from '@/store/session';
 import { canPickImages, pickAndResize } from '@/lib/images';
+import { usePhotoCropper } from '@/components/use-photo-cropper';
 import { KNOWN_METRICS, formatMetric, humanise, labelKeyFor } from '@/lib/metrics';
 import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -45,6 +46,7 @@ import { useColors } from '@/theme/use-scheme';
  */
 
 export default function VillageEditScreen() {
+  const cropper = usePhotoCropper();
   const { t } = useTranslation();
   const colors = useColors();
 
@@ -92,7 +94,12 @@ export default function VillageEditScreen() {
       if (picked.status !== 'cancelled') setNote(`places.pick.${picked.status}`);
       return;
     }
-    setCoverUri(picked.uris[0] ?? null);
+    const chosen = picked.uris[0];
+    if (!chosen) return;
+    // The banner is cropped far more often than not: it is drawn wide across the top
+    // of Home, and a portrait photo of a mountain loses the mountain.
+    const framed = await cropper.open(chosen);
+    if (framed) setCoverUri(framed);
   }
 
   async function savePageDetails() {
@@ -337,6 +344,8 @@ export default function VillageEditScreen() {
           </View>
         </Card>
       ) : null}
+
+      {cropper.element}
     </Screen>
   );
 }

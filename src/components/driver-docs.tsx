@@ -18,6 +18,7 @@ import {
 import { useVerifyLicenceWithDigiLocker } from '@/api/digilocker';
 import { useSession } from '@/store/session';
 import { canPickImages, pickAndResize } from '@/lib/images';
+import { usePhotoCropper } from '@/components/use-photo-cropper';
 import { fontFamily, radius, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
 
@@ -70,6 +71,7 @@ function toneFor(state: DocState): 'success' | 'warning' | 'danger' | 'neutral' 
 }
 
 export function DriverDocs() {
+  const cropper = usePhotoCropper();
   const { t } = useTranslation();
   const colors = useColors();
 
@@ -99,7 +101,12 @@ export function DriverDocs() {
         if (picked.status !== 'cancelled') setNote({ key: `places.pick.${picked.status}`, bad: true });
         return;
       }
-      const result = await submit.mutateAsync({ kind, uri: picked.uris[0] as string });
+      // Worth cropping more than anything else in the app: a reviewer is reading a
+      // licence number off this, and what the camera caught is usually a card on a
+      // table with most of the table in the frame.
+      const framed = await cropper.open(picked.uris[0] as string);
+      if (!framed) return;
+      const result = await submit.mutateAsync({ kind, uri: framed });
       setNote(
         result.ok
           ? { key: 'driver.sent', bad: false }
@@ -277,6 +284,8 @@ export function DriverDocs() {
           );
         })
       )}
+
+      {cropper.element}
     </>
   );
 }
