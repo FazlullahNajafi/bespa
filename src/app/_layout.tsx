@@ -241,26 +241,26 @@ function RootLayout() {
   /**
    * Launch a downloaded update, if one has been waiting.
    *
-   * At startup and nowhere else: nothing has been drawn yet, so a restart costs nobody
-   * their work. A reload mid-session would throw away a half-written notice or a trip
-   * being posted, and no fix is worth that.
+   * `expo-updates` is meant to do this by itself at the next cold start and does not —
+   * three updates were published to this build, every one downloaded, and every startup
+   * ended with `isUpdatePending=true` while Profile still read `as installed`.
    *
-   * `expo-updates` is meant to do this by itself on the next cold start and does not —
-   * three updates were published to this build, every one downloaded, every startup
-   * ended with `isUpdatePending=true`, and Profile still read `as installed` after six
-   * cold starts. See `applyPendingUpdate`.
+   * Deliberately *not* a gate on the splash screen. `reloadAsync` tears down the JS
+   * context, so its promise never resolves — a gate waiting on it holds the splash for
+   * ever, which is exactly what happened on the device: no crash, no log, a grey
+   * rectangle. The app renders normally and the restart, if it comes, replaces the tree
+   * underneath. A moment of the old screen is a far cheaper failure than a white one.
+   *
+   * Guarded on `isEmbeddedLaunch` so this can only ever climb *off* the bundle baked
+   * into the APK. Once a downloaded update is running the flag is false and nothing
+   * here fires again, which is what stops a restart loop on somebody's phone.
    */
   const { isUpdatePending } = Updates.useUpdates();
-  const [updateSettled, setUpdateSettled] = useState(false);
 
   useEffect(() => {
-    if (updateSettled) return;
-    void applyPendingUpdate(isUpdatePending).then(({ restarting }) => {
-      // On a restart the splash stays up and this tree is thrown away; there is
-      // deliberately nothing to set.
-      if (!restarting) setUpdateSettled(true);
-    });
-  }, [isUpdatePending, updateSettled]);
+    if (!Updates.isEmbeddedLaunch) return;
+    void applyPendingUpdate(isUpdatePending);
+  }, [isUpdatePending]);
 
   const [fontsLoaded, fontError] = useFonts({
     'DMSans-Regular': require('../../assets/fonts/DMSans-Regular.ttf'),
@@ -278,10 +278,7 @@ function RootLayout() {
   // Hold behind the splash rather than render in a fallback face and reflow. A load
   // *failure* is different: proceed on system fonts instead of trapping the user behind a
   // splash screen forever over a typeface.
-  // `updateSettled` belongs here with the other two: without it the app paints the old
-  // bundle and then reloads out from under whoever is looking at it. It resolves in a
-  // microtask when nothing is pending, so it costs no visible delay.
-  if ((!fontsLoaded && !fontError) || !languageReady || !updateSettled) return null;
+  if ((!fontsLoaded && !fontError) || !languageReady) return null;
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>

@@ -13,9 +13,10 @@ import * as Updates from 'expo-updates';
  * So the restart is asked for explicitly. `reloadAsync` launches the newest ready
  * update, which is exactly what the next cold start was meant to do.
  *
- * Only at startup, before anything is drawn. A reload mid-session throws away whatever
- * the person was in the middle of — a half-written notice, a trip being posted — and no
- * fix is worth that. If nothing is pending this costs one synchronous property read.
+ * The caller must not wait on this to decide whether to draw. `reloadAsync` tears down
+ * the JS context, so on success its promise never resolves at all — a splash screen held
+ * until it settles is a splash screen held for ever. That was tried, and the device sat
+ * on a grey rectangle with no crash and nothing in the log.
  *
  * In development it is skipped entirely: the bundle comes from Metro over the cable,
  * `isUpdatePending` means nothing, and reloading would fight Fast Refresh.
