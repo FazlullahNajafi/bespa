@@ -303,6 +303,10 @@
       "contractor": "Contractor",
       "digital_creator": "Digital creator",
       "other": "Other"
+    },
+    "build": {
+      "stamp": "Bespa {{version}} · {{channel}} · {{update}}",
+      "embedded": "as installed"
     }
   },
   "language": {

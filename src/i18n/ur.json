@@ -303,6 +303,10 @@
       "contractor": "ٹھیکیدار",
       "digital_creator": "ڈیجیٹل تخلیق کار",
       "other": "دیگر"
+    },
+    "build": {
+      "stamp": "بسپا {{version}} · {{channel}} · {{update}}",
+      "embedded": "جیسی انسٹال ہوئی"
     }
   },
   "language": {

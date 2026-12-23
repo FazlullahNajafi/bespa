@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import i18n, { useTranslation } from '@/i18n';
 import { Avatar } from '@/components/avatar';
+import { BuildStamp } from '@/components/build-stamp';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
@@ -168,6 +169,8 @@ export default function ProfileScreen() {
         variant="ghost"
         onPress={() => void signOut()}
       />
+
+      <BuildStamp />
     </Screen>
   );
 }
