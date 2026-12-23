@@ -5,9 +5,11 @@ import { useFonts } from 'expo-font';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 
 // Side-effect import: initialises i18next before any screen calls useTranslation().
 import i18n, { syncDirection, type Language } from '@/i18n';
+import { applyPendingUpdate } from '@/lib/apply-update';
 import { restart, storedLanguage } from '@/lib/language';
 import { persistOptions, queryClient } from '@/lib/queryClient';
 import { useSession } from '@/store/session';
@@ -236,6 +238,30 @@ function RootLayout() {
     };
   }, []);
 
+  /**
+   * Launch a downloaded update, if one has been waiting.
+   *
+   * At startup and nowhere else: nothing has been drawn yet, so a restart costs nobody
+   * their work. A reload mid-session would throw away a half-written notice or a trip
+   * being posted, and no fix is worth that.
+   *
+   * `expo-updates` is meant to do this by itself on the next cold start and does not —
+   * three updates were published to this build, every one downloaded, every startup
+   * ended with `isUpdatePending=true`, and Profile still read `as installed` after six
+   * cold starts. See `applyPendingUpdate`.
+   */
+  const { isUpdatePending } = Updates.useUpdates();
+  const [updateSettled, setUpdateSettled] = useState(false);
+
+  useEffect(() => {
+    if (updateSettled) return;
+    void applyPendingUpdate(isUpdatePending).then(({ restarting }) => {
+      // On a restart the splash stays up and this tree is thrown away; there is
+      // deliberately nothing to set.
+      if (!restarting) setUpdateSettled(true);
+    });
+  }, [isUpdatePending, updateSettled]);
+
   const [fontsLoaded, fontError] = useFonts({
     'DMSans-Regular': require('../../assets/fonts/DMSans-Regular.ttf'),
     'DMSans-Medium': require('../../assets/fonts/DMSans-Medium.ttf'),
@@ -252,7 +278,10 @@ function RootLayout() {
   // Hold behind the splash rather than render in a fallback face and reflow. A load
   // *failure* is different: proceed on system fonts instead of trapping the user behind a
   // splash screen forever over a typeface.
-  if ((!fontsLoaded && !fontError) || !languageReady) return null;
+  // `updateSettled` belongs here with the other two: without it the app paints the old
+  // bundle and then reloads out from under whoever is looking at it. It resolves in a
+  // microtask when nothing is pending, so it costs no visible delay.
+  if ((!fontsLoaded && !fontError) || !languageReady || !updateSettled) return null;
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
