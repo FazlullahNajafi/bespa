@@ -16,7 +16,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(43);
 
 set search_path = public, extensions;
 
@@ -314,6 +314,23 @@ select is(
   (select lat from live_board()),
   34.553900::numeric,
   'but it is ignored: the last position the phone was sure of still stands');
+
+-- 300 m passed the old floor of 500 and put the van in the wrong village. The driver
+-- was in Gongma Minjee; the point they reported is 299 m from Minjee's centre and
+-- 1,317 m from their own. Hamlets here are a few hundred metres apart, so the floor
+-- has to be below that gap or the dot answers a question it cannot answer.
+select tests_become('00000000-0000-0000-0000-0000000e1101');
+select lives_ok(
+  $$ select set_live_location(
+       (select id from live_rides where driver_id = auth.uid() and ended_at is null),
+       34.485474, 76.099920, 300) $$,
+  'a 300 m fix is not an error either, and the old 500 m floor would have taken it');
+
+select tests_become('00000000-0000-0000-0000-0000000e1102');
+select is(
+  (select lat from live_board()),
+  34.553900::numeric,
+  'but it is refused: 300 m spans two hamlets, so it cannot say which one');
 
 reset role;
 select throws_ok(

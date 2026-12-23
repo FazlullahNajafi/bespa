@@ -126,7 +126,7 @@ export async function getPreciseFix(): Promise<FixResult> {
 }
 
 /** Anything looser than this is not worth drawing on a map of a village. */
-export const USABLE_ACCURACY_M = 500;
+export const USABLE_ACCURACY_M = 100;
 
 async function fix(opts: { precise: boolean }): Promise<FixResult> {
   const location = locationModule();

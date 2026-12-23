@@ -11,6 +11,8 @@ import {
   View,
 } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { useTranslation } from '@/i18n';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -69,6 +71,7 @@ export function PhotoCropper({
 }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
 
   const [image, setImage] = useState<Size | null>(null);
   const [view, setView] = useState<Size | null>(null);
@@ -236,10 +239,26 @@ export function PhotoCropper({
 
   const shown = image ? { w: image.w * current.scale, h: image.h * current.scale } : null;
 
+  // Edge to edge, like the rest of the app — Expo has drawn this way since SDK 54 and
+  // Android 15 enforces it — so this screen pays its own insets. A Modal sits outside
+  // `Screen`, which is what pays them everywhere else, and without the two paddings
+  // below the ratio chips and buttons run underneath the back/home/recents bar. Seen
+  // on the device: the navigation bar was transparent with the controls behind it.
+
   return (
-    <Modal visible animationType="slide" onRequestClose={onCancel} statusBarTranslucent>
+    <Modal
+      visible
+      animationType="slide"
+      onRequestClose={onCancel}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
       <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <View style={styles.stage} onLayout={onLayout} {...pan.panHandlers}>
+        <View
+          style={[styles.stage, { paddingTop: insets.top }]}
+          onLayout={onLayout}
+          {...pan.panHandlers}
+        >
           {image && shown ? (
             <Image
               source={{ uri }}
@@ -285,7 +304,12 @@ export function PhotoCropper({
           ) : null}
         </View>
 
-        <View style={[styles.controls, { backgroundColor: colors.surface }]}>
+        <View
+          style={[
+            styles.controls,
+            { backgroundColor: colors.surface, paddingBottom: space.md + insets.bottom },
+          ]}
+        >
           <Text style={[type.caption, styles.hint, { color: colors.textSecondary }]}>
             {t('photo.cropHint')}
           </Text>

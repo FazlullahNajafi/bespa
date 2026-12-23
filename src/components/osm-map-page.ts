@@ -35,8 +35,11 @@ export function mapPage(o: {
   #layer { position:absolute; left:0; top:0; will-change:transform; }
   #layer img { position:absolute; width:256px; height:256px; border:0; display:block; }
   /* Drawn under the pin, so the dot stays readable on top of it. */
-  #halo { position:absolute; border-radius:50%; background:${o.danger}22;
-          border:1px solid ${o.danger}66; pointer-events:none; }
+  /* Dashed, and heavier than a hairline, so it reads as "somewhere in here" rather
+     than as a boundary drawn on the map. A 1px 40%-alpha ring was invisible over
+     village tiles, which meant a 300 m fix looked exactly as certain as a 10 m one. */
+  #halo { position:absolute; border-radius:50%; background:${o.danger}1f;
+          border:2px dashed ${o.danger}cc; pointer-events:none; }
   .pin { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:11px;
          border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
   #van { background:${o.danger}; }
