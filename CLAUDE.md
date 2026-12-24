@@ -721,9 +721,20 @@ values:
   exists. Do not infer the mapping from row adjacency.
 - **Hosted auth settings are verified through `/auth/v1/settings`**, which needs only the
   publishable key and is the fast way to tell a real provider failure from a
-  configuration one. As of 2026-10-20 it reports `email: true`, `google: true`,
-  `mailer_autoconfirm: true` — email sign-up completes with no confirmation link, which
-  is deliberate (see `config.toml`). Getting there was not obvious: the hosted Google
+  configuration one. As of 2026-12-24 it reports `email: true`, `google: true`,
+  `mailer_autoconfirm: **false**` — confirmation is now required, changed in the
+  dashboard on 2026-12-24. Sign-up therefore withholds the session until the address is
+  confirmed, which is what `(auth)/verify.tsx` is for.
+
+  **The codes need a template edit that has not been made yet.** `verifyOtp` reads the
+  same one-time token whether the mail presents it as `{{ .ConfirmationURL }}` or
+  `{{ .Token }}`, and the stock templates carry only the URL — so the screens ask for six
+  digits that are not in the email. `docs/turning-on-email-codes.md` is the five-minute
+  fix, in the user's own words. Until it is done, the only working sign-up is Google.
+
+  A link is not an acceptable substitute here rather than merely a worse one: it opens
+  Chrome, authenticates there, and leaves the app behind it signed out with no route
+  back — the same dead end `digilocker-callback` produced, for the same reason. Getting there was not obvious: the hosted Google
   form will not save with the toggle on unless a client secret is supplied, even though
   the ID-token flow never uses one; and the "Confirm email" switch sits inside the
   expanded Email provider card, between "Enable email provider" and "Secure email
