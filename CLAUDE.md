@@ -241,6 +241,37 @@ The first update was published 2026-10-20 to `preview`, runtime `0.1.0`, group
 `1732aa18`. A device downloads on one launch and applies on the **next**, so a phone has
 to be opened twice before the change is visible.
 
+**`eas update` does not read `eas.json`'s build profile `env`, and that silently shipped
+a bundle with no Supabase credentials.** The `EXPO_PUBLIC_*` values live under
+`build.preview.env`, which is a *build* profile: `eas build` reads it, `eas update`
+never does. `eas update --environment preview` reads the **EAS environment variables**
+for that environment instead, and those held only `SENTRY_AUTH_TOKEN`. So every update
+published between 2026-10-20 and 2026-12-24 carried `EXPO_PUBLIC_SUPABASE_URL` and
+`EXPO_PUBLIC_SUPABASE_ANON_KEY` undefined, and would have bricked the app on launch:
+
+```
+[Error: Missing EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY]
+[TypeError: Cannot read property 'ErrorBoundary' of undefined]
+```
+
+The second line is the router's own error boundary failing, so there is no red screen
+and no crash — the splash simply stays up for ever, which reads as a hang.
+
+**Two bugs were concealing each other.** Updates were never being adopted (the pending
+one was downloaded and then left), so nobody ever saw what adopting one did. Fixing
+adoption is what made the poison visible, on an emulator rather than on a phone in
+Kargil. A fix that makes a dormant path live needs that path tested before it ships.
+
+The four values are now EAS environment variables on `preview`, as plaintext: none is
+secret, and all four are already committed in `eas.json` in a public repository.
+**`development` and `production` are still unset** — an update published to either
+would brick it exactly as above. Check before publishing, with
+`eas env:list --environment <name>`; it is not enough that `eas.json` looks right.
+
+This is the same trap as the Sentry plugin two paragraphs above, one layer down: that
+one was `app.config.ts` reading `process.env` at build time, this one is the app
+reading it at runtime. Both fail green.
+
 `eas env:list` and some other eas-cli subcommands **prompt for the environment** and
 fail outright when stdin is not a terminal (`Input is required, but stdin is not
 readable`). Pass `--environment development|preview|production` explicitly, and
