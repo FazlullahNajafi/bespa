@@ -48,3 +48,8 @@ example
 # already in the bundles carried across, so the bundles are the source of truth and a
 # committed copy could only drift from them.
 i18n.csv
+
+# Android Studio's per-project settings. Written the moment Studio opens the folder,
+# and personal to the machine — JDK paths, window layout, which files were open. The
+# project builds through Expo and Gradle, so nothing here is needed to build it.
+.idea/
