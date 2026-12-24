@@ -113,11 +113,21 @@ export async function requestPasswordReset(email: string): Promise<AuthResult> {
 /**
  * Finish a password reset: check the code, then set the new password.
  *
- * Two calls, and the order matters. `verifyOtp` with `type: 'recovery'` returns a
+ * Two calls, and the order is forced. `verifyOtp` with `type: 'recovery'` returns a
  * session, and `updateUser` needs that session to exist — there is no way to set a
- * password by presenting a code alone. So a code that verifies and then a password that
- * is refused leaves the person signed in with their old password still working, which is
- * recoverable; the reverse would not be.
+ * password by presenting a code alone.
+ *
+ * **The session is what makes the second failure dangerous.** The moment `verifyOtp`
+ * succeeds, `onAuthStateChange` fires, the root layout's gate sees a session and routes
+ * away from the reset screen. `updateUser` is still in flight at that point, so if it
+ * fails there is no longer a screen to report it on: the person lands in the app
+ * believing their password changed when it did not, and discovers otherwise on their
+ * next sign-in — on a different device, probably weeks later.
+ *
+ * So a failed `updateUser` signs them back out. Being returned to the sign-in screen
+ * with the old password still working is a state they can read and act on; being quietly
+ * admitted with a password they think they replaced is not. The sign-out is deliberate
+ * and must not be "tidied away" as redundant.
  */
 export async function resetPassword(
   email: string,
@@ -134,7 +144,13 @@ export async function resetPassword(
 
   const { error } = await supabase.auth.updateUser({ password });
 
-  if (error) return { ok: false, code: toErrorCode(error) };
+  if (error) {
+    // See above: the recovery session already exists, so without this the person is
+    // left signed in and told nothing.
+    await supabase.auth.signOut();
+    return { ok: false, code: toErrorCode(error) };
+  }
+
   return { ok: true, needsEmailConfirmation: false };
 }
 

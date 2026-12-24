@@ -55,6 +55,32 @@ Same idea, in the template named **Reset password**:
 present the same one-time token, and both keep working. Leaving the link in costs
 nothing and helps anyone reading their mail on a computer.
 
+## What the email looks like today
+
+Confirmed on 2026-12-24, from a real reset request. The mail contained a link and no
+digits:
+
+```
+https://oibfmuwjzzbqtybwafxa.supabase.co/auth/v1/verify
+  ?token=…&type=recovery&redirect_to=http://localhost:3000
+```
+
+That is the stock template, and it is exactly the problem: the app asks for six digits
+that are not in the message.
+
+Two things to notice beyond the missing code.
+
+**Treat that link as a password.** Anyone who opens it gets a signed-in session on the
+account and can set a new password — it is a one-time credential, not a tracking link.
+Do not forward one or paste it into a chat; if one escapes, open it yourself to spend it,
+or change the password.
+
+**`redirect_to=http://localhost:3000` is Supabase's default Site URL**, and it has never
+been set for this project. On a laptop it lands on nothing; on a phone it lands on
+nothing. Once the code is in the template this stops mattering for Bespa, because the app
+never follows the link — but it is worth setting under **Authentication → URL
+Configuration** so the mail is not pointing people at a dead address.
+
 ## Checking it worked
 
 Sign up in the app with an address you can read, and look at what arrives. If you see six
