@@ -262,11 +262,13 @@ one was downloaded and then left), so nobody ever saw what adopting one did. Fix
 adoption is what made the poison visible, on an emulator rather than on a phone in
 Kargil. A fix that makes a dormant path live needs that path tested before it ships.
 
-The four values are now EAS environment variables on `preview`, as plaintext: none is
-secret, and all four are already committed in `eas.json` in a public repository.
-**`development` and `production` are still unset** — an update published to either
-would brick it exactly as above. Check before publishing, with
-`eas env:list --environment <name>`; it is not enough that `eas.json` looks right.
+The four values are now EAS environment variables on `preview` and `production`, as
+plaintext: none is secret, and all four are already committed in `eas.json` in a public
+repository. **`development` is deliberately left unset** — it points at
+`127.0.0.1:55321`, which no phone can reach, so an update to it would be meaningless
+rather than merely broken; a dev build loads from Metro anyway. Verify with
+`eas env:list --environment <name>` before publishing. It is not enough that `eas.json`
+looks right, and a new variable added to a build profile has to be added here too.
 
 This is the same trap as the Sentry plugin two paragraphs above, one layer down: that
 one was `app.config.ts` reading `process.env` at build time, this one is the app
