@@ -13,7 +13,9 @@ import { PendingChip } from '@/components/pending-chip';
 import { Screen } from '@/components/screen';
 import { StatusPill } from '@/components/status-pill';
 import { TextField } from '@/components/text-field';
-import { useMyPrivate, useMyProfile, useUpdateMyProfile } from '@/api/profile';
+import { usePhotoCropper } from '@/components/use-photo-cropper';
+import { pickAndResize, uploadToBucket } from '@/lib/images';
+import { useAvatarUrl, useMyPrivate, useMyProfile, useUpdateMyProfile } from '@/api/profile';
 import { OCCUPATIONS, isKnownOccupation, type Occupation } from '@/lib/occupations';
 import { COUNTRY_CODE, fromE164, isValidNational, toE164 } from '@/lib/phone';
 import { useSession } from '@/store/session';
@@ -52,6 +54,7 @@ export default function EditProfileScreen() {
   const profile = useMyProfile(session?.user.id);
   const priv = useMyPrivate(session?.user.id);
   const update = useUpdateMyProfile();
+  const cropper = usePhotoCropper();
 
   // Server values are the initial state, and `undefined` means "not edited" — so a field
   // the user has not touched still follows the server if it changes underneath them,
@@ -64,6 +67,11 @@ export default function EditProfileScreen() {
   // `undefined` means untouched, `null` means "back to initials" — the two are
   // different answers and collapsing them would make clearing a picture impossible.
   const [avatar, setAvatar] = useState<string | null | undefined>();
+  // A photograph is a third state beside the illustration and the initials, and it wins
+  // over both — so choosing one clears the other rather than the two being stored
+  // together and one of them being invisible. Same `undefined`/`null` split.
+  const [photo, setPhoto] = useState<string | null | undefined>();
+  const [uploading, setUploading] = useState(false);
 
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -87,6 +95,8 @@ export default function EditProfileScreen() {
   // will want, but nobody should have to know that to fill in a form.
   const phoneValue = phone === undefined ? fromE164(priv.data?.phone) : phone;
   const avatarValue = avatar === undefined ? (profile.data?.avatar_preset ?? null) : avatar;
+  const photoValue = photo === undefined ? (profile.data?.avatar_path ?? null) : photo;
+  const photoUrl = useAvatarUrl(photoValue);
 
   /**
    * What Save would actually write, normalised the same way `onSave` normalises it —
@@ -107,13 +117,63 @@ export default function EditProfileScreen() {
   const phoneDirty = phoneValue.trim() !== fromE164(priv.data?.phone);
 
   const avatarDirty = avatarValue !== (profile.data?.avatar_preset ?? null);
+  const photoDirty = photoValue !== (profile.data?.avatar_path ?? null);
 
   const dirty =
     edited.full_name !== (profile.data?.full_name ?? '') ||
     edited.occupation !== stored ||
     edited.bio !== (profile.data?.bio ?? null) ||
     avatarDirty ||
+    photoDirty ||
     phoneDirty;
+
+  /**
+   * Pick a photograph, frame it, upload it.
+   *
+   * Three steps rather than `pickResizeUpload`, which does all three in one call: that
+   * one deliberately skips cropping, which is right for a village photograph — the
+   * picture somebody took is the picture they meant — and wrong for a face. An avatar is
+   * drawn in a 40px circle in the directory, so an uncropped landscape shot arrives as a
+   * crop nobody chose, usually of somebody's shoulder.
+   *
+   * The upload happens here and not on Save, so the slow part is over before the person
+   * reaches the button, and a failure is reported beside the picture that caused it
+   * rather than as a failed save of a form they have since filled in.
+   */
+  async function choosePhoto() {
+    const villageId = profile.data?.village_id;
+    if (!villageId || !session?.user.id) return;
+
+    setFailure(null);
+    const picked = await pickAndResize(1);
+    if (picked.status !== 'ok') {
+      if (picked.status !== 'cancelled') setFailure(`places.pick.${picked.status}`);
+      return;
+    }
+
+    const chosen = picked.uris[0];
+    if (!chosen) return;
+
+    const framed = await cropper.open(chosen);
+    // Backing out of the cropper keeps whatever was there before. It is a cancel, not a
+    // request to remove the picture.
+    if (!framed) return;
+
+    setUploading(true);
+    try {
+      const path = await uploadToBucket(framed, villageId, session.user.id);
+      setPhoto(path);
+      // A photograph wins, so the illustration goes with it — leaving both would store
+      // a preference that can never be seen.
+      setAvatar(null);
+    } catch {
+      // Deliberately not a thrown error: a failed upload must leave the rest of the
+      // form intact and editable, and the person can simply try again.
+      setFailure('places.pick.failed');
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function onSave() {
     const trimmedName = edited.full_name;
@@ -133,11 +193,13 @@ export default function EditProfileScreen() {
     setFailure(null);
     setQueued(false);
 
-    const result = await update.mutateAsync(
-      // Only sent when it changed. An absent key leaves the column alone, so saving a
-      // bio never disturbs a picture.
-      avatarDirty ? { ...edited, avatar_preset: avatarValue } : edited,
-    );
+    const result = await update.mutateAsync({
+      ...edited,
+      // Each sent only when it changed. An absent key leaves the column alone, so
+      // saving a bio never disturbs a picture.
+      ...(avatarDirty ? { avatar_preset: avatarValue } : {}),
+      ...(photoDirty ? { avatar_path: photoValue } : {}),
+    });
 
     if (result.ok) {
       router.back();
@@ -195,15 +257,37 @@ export default function EditProfileScreen() {
         {t('profile.edit.picture')}
       </Text>
       <View style={styles.avatars}>
+        {/* The photograph, when there is one, stands first and is selected — a face
+            beats both an illustration and initials, so there is nothing to choose
+            while it is there. Tapping it reopens the picker to replace it. */}
+        {photoValue ? (
+          <Pressable
+            onPress={() => void choosePhoto()}
+            disabled={uploading}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.edit.avatarReplace')}
+            style={[styles.avatarChoice, { borderColor: colors.primary }]}
+          >
+            <Avatar name={nameValue || '?'} size={52} uri={photoUrl.data} />
+          </Pressable>
+        ) : null}
+
         <Pressable
-          onPress={() => setAvatar(null)}
+          onPress={() => {
+            setAvatar(null);
+            // Choosing initials is also how a photograph is removed. Without this the
+            // only way back from a face is to upload a different one.
+            setPhoto(null);
+          }}
           accessibilityRole="radio"
-          accessibilityState={{ selected: avatarValue === null }}
+          accessibilityState={{ selected: avatarValue === null && !photoValue }}
           accessibilityLabel={t('profile.edit.avatarInitials')}
           style={[
             styles.avatarChoice,
-            avatarValue === null && { borderColor: colors.primary },
-            { borderColor: avatarValue === null ? colors.primary : colors.borderSoft },
+            {
+              borderColor:
+                avatarValue === null && !photoValue ? colors.primary : colors.borderSoft,
+            },
           ]}
         >
           <Avatar name={nameValue || '?'} size={52} />
@@ -212,19 +296,33 @@ export default function EditProfileScreen() {
         {AVATAR_PRESETS.map((preset) => (
           <Pressable
             key={preset}
-            onPress={() => setAvatar(preset)}
+            onPress={() => {
+              setAvatar(preset);
+              setPhoto(null);
+            }}
             accessibilityRole="radio"
-            accessibilityState={{ selected: avatarValue === preset }}
+            accessibilityState={{ selected: avatarValue === preset && !photoValue }}
             accessibilityLabel={t(`profile.edit.avatarArt.${preset}`)}
             style={[
               styles.avatarChoice,
-              { borderColor: avatarValue === preset ? colors.primary : colors.borderSoft },
+              {
+                borderColor:
+                  avatarValue === preset && !photoValue ? colors.primary : colors.borderSoft,
+              },
             ]}
           >
             <Avatar name={nameValue || '?'} size={52} preset={preset} />
           </Pressable>
         ))}
       </View>
+
+      <Button
+        label={photoValue ? t('profile.edit.photoReplace') : t('profile.edit.photoAdd')}
+        variant="secondary"
+        onPress={() => void choosePhoto()}
+        loading={uploading}
+        disabled={uploading || !profile.data?.village_id}
+      />
 
       <TextField
         label={t('profile.edit.name')}
@@ -307,6 +405,8 @@ export default function EditProfileScreen() {
 
       {queued ? <Banner message={t('errors.queued')} tone="info" /> : null}
       {failure ? <Banner message={t(failure)} tone="danger" /> : null}
+
+      {cropper.element}
     </Screen>
   );
 }

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import type { ErrorCode } from '@/lib/errors';
 import { registerHandler, submit } from '@/lib/outbox';
+import { signedUrl } from '@/lib/images';
 import { keys } from './keys';
 
 export type MyProfile = {
@@ -335,5 +336,26 @@ export function useMyAdminUnits(userId: string | undefined) {
       if (error) throw error;
       return (data ?? []) as AdminUnit[];
     },
+  });
+}
+
+/**
+ * A signed URL for a profile photograph, or null when there is no photograph.
+ *
+ * Reuses `village.imageUrl` as its key, because the key is the object path and the path
+ * is already unique across the bucket — a second key namespace for the same object would
+ * mean the same URL fetched and cached twice, and expiring at two different moments.
+ *
+ * `enabled` rather than an early return: the hook is called unconditionally from screens
+ * where most people have no photograph, and a conditional hook is not a hook.
+ */
+export function useAvatarUrl(path: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.village.imageUrl(path ?? ''),
+    // Comfortably inside the hour the signature lasts, so a URL is replaced before it
+    // can 403 behind a face that was drawing a moment ago.
+    staleTime: 1000 * 60 * 45,
+    enabled: Boolean(path),
+    queryFn: () => signedUrl(path as string),
   });
 }

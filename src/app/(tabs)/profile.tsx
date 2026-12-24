@@ -12,7 +12,7 @@ import { PendingChip } from '@/components/pending-chip';
 import { Screen } from '@/components/screen';
 import { StatusPill } from '@/components/status-pill';
 import { useGeoUnit } from '@/api/geo';
-import { useMyPrivate, useMyProfile } from '@/api/profile';
+import { useAvatarUrl, useMyPrivate, useMyProfile } from '@/api/profile';
 import { labelFor } from '@/lib/occupations';
 import { useSession } from '@/store/session';
 import { fontFamily, space, type } from '@/theme/tokens';
@@ -37,6 +37,7 @@ export default function ProfileScreen() {
 
   const { session, signOut } = useSession();
   const profile = useMyProfile(session?.user.id);
+  const avatarUrl = useAvatarUrl(profile.data?.avatar_path);
   const priv = useMyPrivate(session?.user.id);
 
   // `reviews_drivers()` on the server is the authority; this only decides whether to
@@ -63,7 +64,15 @@ export default function ProfileScreen() {
       <PendingChip />
 
       <View style={styles.identity}>
-        {name ? <Avatar name={name} size={64} standalone preset={profile.data?.avatar_preset} /> : null}
+        {name ? (
+          <Avatar
+            name={name}
+            size={64}
+            standalone
+            uri={avatarUrl.data}
+            preset={profile.data?.avatar_preset}
+          />
+        ) : null}
         <View style={styles.identityText}>
           <Text style={[type.display, { color: colors.text }]} numberOfLines={2}>
             {name}

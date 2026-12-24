@@ -297,7 +297,10 @@
         "man": "Drawing of a man",
         "hijabi": "Drawing of a woman wearing a hijab",
         "woman": "Drawing of a woman"
-      }
+      },
+      "photoAdd": "Use a photo",
+      "photoReplace": "Change the photo",
+      "avatarReplace": "Change your photo"
     },
     "sections": {
       "editProfile": "Edit profile",

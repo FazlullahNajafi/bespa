@@ -17,7 +17,7 @@ import { WeatherCard } from '@/components/weather-card';
 import { useVillageChain } from '@/api/geo';
 import { useNotices } from '@/api/notices';
 import { useMyWeatherPoint } from '@/api/weather';
-import { useMyProfile } from '@/api/profile';
+import { useAvatarUrl, useMyProfile } from '@/api/profile';
 import { latestByMetric, useVillageProfile, useVillageStats } from '@/api/village';
 import { useSession } from '@/store/session';
 import { fontFamily, layout, radius, space, type } from '@/theme/tokens';
@@ -67,6 +67,7 @@ export default function HomeScreen() {
 
   const { session } = useSession();
   const profile = useMyProfile(session?.user.id);
+  const avatarUrl = useAvatarUrl(profile.data?.avatar_path);
   const village = useVillageChain(profile.data?.village_id);
   const point = useMyWeatherPoint(Boolean(profile.data?.village_id));
   // Spec 03.1 section 6: the latest three, pinned first. The query already orders
@@ -127,7 +128,7 @@ export default function HomeScreen() {
             accessibilityLabel={t('home.openProfile')}
             style={styles.avatarTap}
           >
-            <Avatar name={name} size={44} preset={profile.data?.avatar_preset} />
+            <Avatar name={name} size={44} uri={avatarUrl.data} preset={profile.data?.avatar_preset} />
           </Pressable>
         ) : null}
       </View>
