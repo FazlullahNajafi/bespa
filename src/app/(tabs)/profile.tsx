@@ -148,6 +148,13 @@ export default function ProfileScreen() {
           drills
           onPress={() => router.push('/profile/language')}
         />
+        <ListRow
+          title={t('profile.sections.theme')}
+          subtitle={t('profile.sections.themeHint')}
+          leading={<Icon name="sun" size={20} color={colors.primary} />}
+          drills
+          onPress={() => router.push('/profile/theme')}
+        />
 
         {/* Only for the two roles that are deliberately not pinned to a geography.
             A panchayat admin administers a village and a driving licence is not a

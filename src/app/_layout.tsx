@@ -10,6 +10,7 @@ import * as Updates from 'expo-updates';
 // Side-effect import: initialises i18next before any screen calls useTranslation().
 import i18n, { syncDirection, type Language } from '@/i18n';
 import { applyPendingUpdate } from '@/lib/apply-update';
+import { SchemeChoiceProvider } from '@/theme/scheme-choice';
 import { restart, storedLanguage } from '@/lib/language';
 import { persistOptions, queryClient } from '@/lib/queryClient';
 import { useSession } from '@/store/session';
@@ -283,7 +284,11 @@ function RootLayout() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <SafeAreaProvider>
-        <RootNavigator />
+        {/* Outside the navigator, so changing the scheme re-renders every screen at
+            once rather than only the one the chooser happens to be sitting on. */}
+        <SchemeChoiceProvider>
+          <RootNavigator />
+        </SchemeChoiceProvider>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
   );

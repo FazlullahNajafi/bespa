@@ -75,6 +75,11 @@ export default function SignInScreen() {
             loading={googleBusy}
             disabled={busy || googleBusy}
           />
+          <Link href="/(auth)/forgot" style={styles.link}>
+            <Text style={[type.bodySmall, { color: colors.primary }]}>
+              {t('auth.signIn.forgot')}
+            </Text>
+          </Link>
           <Link href="/(auth)/sign-up" style={styles.link}>
             <Text style={[type.bodySmall, { color: colors.primary }]}>
               {t('auth.signIn.toSignUp')}

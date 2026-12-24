@@ -3,7 +3,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
 
-import { readLanguageSync } from '@/lib/language-store';
+import { readLanguageSync } from '@/lib/settings-store';
 import { I18nManager } from 'react-native';
 
 import en from './en.json';

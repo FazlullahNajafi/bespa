@@ -25,7 +25,8 @@
       "action": "Sign in",
       "toSignUp": "New here? Create an account",
       "or": "or",
-      "google": "Continue with Google"
+      "google": "Continue with Google",
+      "forgot": "Forgotten your password?"
     },
     "signUp": {
       "title": "Create your account",
@@ -47,9 +48,28 @@
       "emailRequired": "Please enter your email.",
       "emailInvalid": "That doesn't look like an email address.",
       "passwordRequired": "Please enter a password.",
-      "passwordTooShort": "Passwords must be at least 8 characters."
+      "passwordTooShort": "Passwords must be at least 8 characters.",
+      "codeRequired": "Enter the code from the email",
+      "codeLength": "The code is six digits"
     },
-    "phoneLater": "You can add and verify your phone number later, from your profile."
+    "phoneLater": "You can add and verify your phone number later, from your profile.",
+    "verify": {
+      "title": "Check your email",
+      "body": "We sent a six-digit code to {{email}}. Enter it here to finish signing up.",
+      "codeLabel": "Six-digit code",
+      "action": "Confirm",
+      "resend": "Send the code again",
+      "sentAgain": "Sent. It can take a minute, and it may land in spam."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your email and we will send you a six-digit code.",
+      "sendCode": "Send the code",
+      "sentBody": "We sent a six-digit code to {{email}}. Enter it below with your new password.",
+      "newPassword": "New password",
+      "setPassword": "Set new password",
+      "remembered": "Remembered it? Sign in"
+    }
   },
   "errors": {
     "offline": "You're offline. This needs a connection — we'll retry when you're back.",
@@ -65,7 +85,9 @@
     "unknown": "Something went wrong. Please try again.",
     "invalid_input": "That selection is no longer valid. Please pick again.",
     "queued": "Saved. It will send when you're back online.",
-    "provider_failed": "DigiLocker couldn't be reached. You can send a photo instead."
+    "provider_failed": "DigiLocker couldn't be reached. You can send a photo instead.",
+    "invalid_code": "That code is not right. Check the email and try again.",
+    "code_expired": "That code has expired. Ask for a new one."
   },
   "onboarding": {
     "title": "Which village are you from?",
@@ -285,7 +307,9 @@
       "language": "Language",
       "languageHint": "Read Bespa in your own language",
       "village": "Your village",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "theme": "Appearance",
+      "themeHint": "Light, dark, or follow your phone"
     },
     "occupations": {
       "student": "Student",
@@ -935,5 +959,16 @@
       "wide": "Wide",
       "tall": "Tall"
     }
+  },
+  "theme": {
+    "title": "Appearance",
+    "intro": "Light or dark. Following your phone is usually right — it already knows when the sun goes down.",
+    "options": {
+      "system": "Follow my phone",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "following": "Currently {{scheme}}",
+    "outdoors": "Light is easier to read outdoors in bright snow; dark uses less battery on some screens."
   }
 }

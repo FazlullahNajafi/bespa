@@ -33,3 +33,22 @@ export function validateName(value: string): string | undefined {
   if (!value.trim()) return 'auth.validation.nameRequired';
   return undefined;
 }
+
+/** The length Supabase's `{{ .Token }}` is, and what the field is sized for. */
+export const CODE_LENGTH = 6;
+
+/**
+ * A six-digit email code.
+ *
+ * Non-digits are stripped before this is called rather than rejected, because the common
+ * way a code arrives is pasted with a space or a stray letter from the surrounding
+ * sentence, and refusing that teaches people the field is broken. What is left has to be
+ * exactly six digits: five means they are still typing and six-plus means they caught
+ * something else from the email.
+ */
+export function validateCode(value: string): string | undefined {
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return 'auth.validation.codeRequired';
+  if (digits.length !== CODE_LENGTH) return 'auth.validation.codeLength';
+  return undefined;
+}

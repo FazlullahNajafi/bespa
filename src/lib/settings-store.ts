@@ -2,7 +2,10 @@ import { Platform } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 
 /**
- * The chosen language, read and written **synchronously**.
+ * Settings that have to be read **synchronously**, before React runs.
+ *
+ * Two live here — the chosen language and the chosen colour scheme — for the same
+ * reason, which the language case states most sharply.
  *
  * It has to be synchronous, and that is the whole reason this file exists rather than an
  * AsyncStorage key. The ordering is unforgiving:
@@ -30,7 +33,6 @@ import * as SQLite from 'expo-sqlite';
  */
 
 const FILE = 'bespa-settings.db';
-const KEY = 'language';
 
 let db: SQLite.SQLiteDatabase | null = null;
 let tried = false;
@@ -52,12 +54,12 @@ function open(): SQLite.SQLiteDatabase | null {
   return db;
 }
 
-/** The stored language tag, or null when none has been chosen or storage is unavailable. */
-export function readLanguageSync(): string | null {
+/** A stored setting, or null when none has been chosen or storage is unavailable. */
+export function readSettingSync(key: string): string | null {
   try {
     const row = open()?.getFirstSync<{ value: string }>(
       'select value from settings where key = ?',
-      KEY,
+      key,
     );
     return row?.value ?? null;
   } catch {
@@ -65,14 +67,17 @@ export function readLanguageSync(): string | null {
   }
 }
 
-export function writeLanguageSync(tag: string): void {
+export function writeSettingSync(key: string, value: string): void {
   try {
     open()?.runSync(
       'insert into settings (key, value) values (?, ?) on conflict (key) do update set value = excluded.value',
-      KEY,
-      tag,
+      key,
+      value,
     );
   } catch {
     // The choice still applies to this session; it is the next launch that forgets.
   }
 }
+
+export const readLanguageSync = (): string | null => readSettingSync('language');
+export const writeLanguageSync = (tag: string): void => writeSettingSync('language', tag);

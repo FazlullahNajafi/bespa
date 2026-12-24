@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 
 import { SUPPORTED, type Language } from '@/i18n';
-import { readLanguageSync, writeLanguageSync } from '@/lib/language-store';
+import { readLanguageSync, writeLanguageSync } from '@/lib/settings-store';
 
 /**
  * The language the user chose, remembered across launches.

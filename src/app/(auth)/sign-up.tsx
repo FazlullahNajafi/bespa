@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from '@/i18n';
 
@@ -25,7 +25,6 @@ export default function SignUpScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
 
   async function onGoogle() {
     setFormError(null);
@@ -53,49 +52,11 @@ export default function SignUpScreen() {
     if (!result.ok) {
       setFormError(`errors.${result.code}`);
     } else if (result.needsEmailConfirmation) {
-      setSentTo(email.trim());
+      // The address goes with them: asking for it again on the next screen is a second
+      // chance to mistype it, and a mismatch there reports a bad code rather than a bad
+      // address, which is close to undiagnosable.
+      router.replace({ pathname: '/(auth)/verify', params: { email: email.trim() } });
     }
-  }
-
-  if (sentTo) {
-    // Reached only when the project still requires a confirmation link — the server
-    // withholds the session and `needsEmailConfirmation` is true. It used to be a screen
-    // with no way out, which on a shared handset with a half-remembered mail password is
-    // where sign-up ends. It now says the mail may be slow or filtered, offers Google,
-    // and leaves a way back.
-    return (
-      <Screen
-        footer={
-          <>
-            <Button
-              label={t('auth.signIn.google')}
-              leading={<GoogleMark />}
-              onPress={onGoogle}
-              loading={googleBusy}
-              disabled={googleBusy}
-            />
-            <Link href="/(auth)/sign-in" style={styles.link}>
-              <Text style={[type.bodySmall, { color: colors.primary }]}>
-                {t('auth.signUp.toSignIn')}
-              </Text>
-            </Link>
-          </>
-        }
-      >
-        <View style={styles.header}>
-          <Text style={[type.display, { color: colors.text }]}>
-            {t('auth.signUp.checkEmail')}
-          </Text>
-          <Text style={[type.body, { color: colors.textSecondary }]}>
-            {t('auth.signUp.checkEmailBody', { email: sentTo })}
-          </Text>
-          <Text style={[type.bodySmall, { color: colors.textSecondary }]}>
-            {t('auth.signUp.checkEmailSlow')}
-          </Text>
-        </View>
-        {formError ? <Banner message={t(formError)} /> : null}
-      </Screen>
-    );
   }
 
   return (

@@ -23,6 +23,8 @@ export type ErrorCode =
   | 'seat_unavailable'
   | 'hold_expired'
   | 'invalid_input'
+  | 'invalid_code'
+  | 'code_expired'
   | 'provider_failed'
   | 'unknown';
 
@@ -38,6 +40,8 @@ const KNOWN: ReadonlySet<string> = new Set<ErrorCode>([
   'seat_unavailable',
   'hold_expired',
   'invalid_input',
+  'invalid_code',
+  'code_expired',
   'provider_failed',
   'unknown',
 ]);
@@ -51,6 +55,11 @@ const AUTH_CODES: Record<string, ErrorCode> = {
   email_not_confirmed: 'email_not_confirmed',
   over_request_rate_limit: 'rate_limited',
   over_email_send_rate_limit: 'rate_limited',
+  // The two halves of a wrong code are worth separating: a typo asks for a retype, an
+  // expiry asks for a new email. Telling someone to check their typing when the code
+  // expired twenty minutes ago sends them round the same loop for ever.
+  otp_expired: 'code_expired',
+  otp_disabled: 'provider_failed',
 };
 
 /**
