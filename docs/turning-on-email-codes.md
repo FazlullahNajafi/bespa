@@ -100,14 +100,49 @@ You can check without opening the dashboard:
 curl -s "https://oibfmuwjzzbqtybwafxa.supabase.co/auth/v1/settings" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY"
 ```
 
-## About the sending limit
+## SMTP comes first, not later
 
-Supabase's built-in mail server is for development. It is rate-limited to a handful of
-messages an hour across the whole project, and it does not promise delivery — mail from
-it lands in spam often.
+**The two template edits above cannot be made until custom SMTP is configured.** The
+dashboard greys out the body and the source toggle and says "Set up custom SMTP to edit
+templates".
 
-Three villages signing up over a weekend will exceed it. That is what a custom SMTP
-server is for, and it is a separate job: a provider, a verified sending domain, and four
-fields in **Authentication → Emails → SMTP Settings**. Until then, expect a code to take
-a minute and tell people to look in their spam folder — which is what the verify screen
-already says.
+That is not a misconfiguration. Supabase stopped allowing template editing on the free
+tier for projects created on or after **3 June 2026**; `bespa` was created 2026-10-16, so
+it falls on the locked side. Projects older than the cutoff keep the ability, which is
+why most guides on the internet do not mention this.
+
+It would be needed anyway. The built-in sender is capped at roughly **two emails an hour
+across the whole project** and does not promise delivery — three villages signing up over
+a weekend would exhaust it in minutes. So this is the thing standing between the app and
+working email sign-up, not a refinement for later.
+
+### Brevo, which needs no domain
+
+Free, no card, about 300 messages a day, and it verifies a **single address** rather than
+a domain — which matters, because Bespa has no domain yet.
+
+1. **Verify a sender.** Brevo → *Senders, Domains & Dedicated IPs* → *Senders* → add the
+   address you want mail to come from. Brevo emails it a confirmation link; click it.
+2. **Make an SMTP key.** Brevo → *SMTP & API* → *SMTP* tab → generate one. It is shown
+   once. This is not your account password.
+3. **Fill in Supabase**, under *Authentication → Emails → SMTP Settings*, with Enable
+   Custom SMTP on:
+
+   | Field | Value |
+   |---|---|
+   | Host | `smtp-relay.brevo.com` |
+   | Port | `587` |
+   | Username | the login on Brevo's SMTP page (usually the account email) |
+   | Password | the SMTP key from step 2 |
+   | Sender email | the address verified in step 1 |
+   | Sender name | `Bespa` |
+
+4. **Save.** The template editor unlocks, and the two edits above become possible.
+
+**Expect the From address to be rewritten.** With a free mailbox such as Gmail as the
+sender, Brevo substitutes an `@brevosend.com` address, because it cannot sign mail as
+Gmail. Acceptable for a pilot of three villages who are told what to expect; the fix is a
+real domain, verified with DKIM, before any wider rollout.
+
+While you are in that panel, raise **Rate limit for sending emails** — the default after
+enabling SMTP is far below what Brevo allows, and it is the project's cap, not Brevo's.
