@@ -85,19 +85,42 @@ Not deployed anywhere. `npm run build --prefix web` writes `web/dist`, which is 
 files — Cloudflare Pages, Vercel and Netlify all serve it free. Set the two `VITE_*`
 variables in the host's own environment settings rather than committing a `.env`.
 
-## What it does not do yet
+## The panel
 
-No administration tools. The three worth building, in order of what they unblock:
+Three tabs: an overview of real counts, **Admins** (search a person, grant them a
+village, block or district, revoke it again) and **Waiting** (pending places and
+photos, approve or turn down).
 
-1. **The driver review queue.** `go_live` refuses anybody who is not
-   `is_verified_driver`, and since DigiLocker lapsed a driver photographs their
-   licence instead. `driver_review_queue()` and `review_driver_document()` already
-   exist in the database; nothing anywhere can call them. That is why only one driver
-   is verified.
-2. **Admin grants**, which is `docs/making-someone-an-admin.md` run by hand.
-3. **Places and gallery moderation** — both have `pending` rows and no reviewer.
+### Why this needed a migration, not just a screen
 
-Each is deliberately absent rather than half-built.
+`admin_grants` is the privilege table. It had one policy — `user_id = auth.uid()` —
+and no insert, update or delete policy at all, which is why making an admin was a SQL
+statement run by hand. That default was right and is unchanged: the table is still
+unwritable through RLS.
+
+What `20261226120000_admin_panel.sql` adds is security-definer functions, each calling
+`assert_super_admin()` as its first statement. The check is in the function body, not
+in a GRANT and not in the page — the October escalation came from a GRANT that read
+narrower than it was. `supabase/tests/admin_panel.test.sql` asserts all sixteen cases,
+the important one being that an ordinary villager cannot grant themselves a village
+and that nothing is written while they try.
+
+A super administrator still cannot mint another one: `admin_grants_role_is_scoped`
+allows only `panchayat_admin` and `district_admin`, and `profiles.roles` remains
+not user-writable.
+
+`admin_find_people` returns email addresses, which nothing else in this project does.
+That is deliberate and gated: an administrator has to tell two people named Najafi
+apart before handing one of them a village's megaphone. The search argument is
+required, so the function cannot be used to walk the whole user table.
+
+### Still not built
+
+**The driver review queue.** `go_live` refuses anybody who is not
+`is_verified_driver`, and since DigiLocker lapsed a driver photographs their licence
+instead. `driver_review_queue()` and `review_driver_document()` exist in the database
+and nothing calls them, which is why only one driver is verified. Deliberately
+postponed, not forgotten.
 
 ## Changing the logo
 

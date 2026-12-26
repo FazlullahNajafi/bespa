@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
 import { Brand } from '../brand';
+import { Panel } from './Panel';
 import { supabase } from '../supabase';
 
 /**
@@ -134,22 +135,10 @@ export function Admin({ onHome }: { onHome: () => void }) {
       </header>
 
       {admin ? (
-        <div className="panel">
-          <h2>Signed in</h2>
-          <p className="sub">{session?.user.email}</p>
-          <div className="msg ok">
-            Super administrator. The database grants this account every geo unit through
-            <code> has_role('super_admin')</code>.
-          </div>
-          <p style={{ color: 'var(--ink-soft)', fontSize: 15 }}>
-            No administration tools are built here yet. The driver review queue, admin
-            grants and the places and gallery moderation lists are the three that are
-            worth building, and each is deliberately absent rather than half-done.
-          </p>
-          <button className="quiet" onClick={() => void supabase.auth.signOut()}>
-            Sign out
-          </button>
-        </div>
+        <Panel
+          email={session?.user.email ?? ''}
+          onSignOut={() => void supabase.auth.signOut()}
+        />
       ) : (
         <form className="panel" onSubmit={signIn}>
           <h2>Administrator</h2>
