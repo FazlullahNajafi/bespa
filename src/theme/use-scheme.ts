@@ -1,7 +1,8 @@
 import { useColorScheme } from 'react-native';
 
 import { useSchemeChoice } from './scheme-choice';
-import { semantic, type Scheme } from './tokens';
+import { useSeason } from './season-choice';
+import { SEASONS_FORCING_DARK, semantic, type Scheme } from './tokens';
 
 /**
  * React Native reports `'unspecified'` and `null` alongside light/dark. Both mean "the OS
@@ -26,12 +27,19 @@ export function useDeviceScheme(): Scheme {
 export function useScheme(): Scheme {
   const device = useDeviceScheme();
   const { choice } = useSchemeChoice();
+  const season = useSeason();
+
+  // Muharram reads black, so it overrules the stored choice. This is the only season
+  // that does, and the way out is to switch the observance off rather than to force it
+  // light — a light Muharram palette is not defined, and inventing one here would put a
+  // mourning theme on parchment.
+  if (SEASONS_FORCING_DARK.includes(season)) return 'dark';
 
   if (choice !== 'system') return choice;
   return device;
 }
 
-/** Convenience: the semantic palette for the current scheme. */
+/** Convenience: the semantic palette for the current scheme and season. */
 export function useColors() {
-  return semantic(useScheme());
+  return semantic(useScheme(), useSeason());
 }

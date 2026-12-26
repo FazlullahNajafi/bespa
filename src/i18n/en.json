@@ -972,6 +972,22 @@
       "dark": "Dark"
     },
     "following": "Currently {{scheme}}",
-    "outdoors": "Light is easier to read outdoors in bright snow; dark uses less battery on some screens."
+    "outdoors": "Light is easier to read outdoors in bright snow; dark uses less battery on some screens.",
+    "seasonal": {
+      "title": "Seasons and observances",
+      "intro": "Bespa can take its colours from the time of year, and from the days you keep. Nothing here is assumed — switch on only what you observe.",
+      "seasons": {
+        "title": "Seasonal colours",
+        "hint": "Cold and glacier blue in winter, blossom in spring, green and apricot in summer."
+      },
+      "muharram": {
+        "title": "Mark Muharram",
+        "hint": "The whole month in black, with green and red. Overrides light or dark while it lasts."
+      },
+      "eid": {
+        "title": "Mark Eid",
+        "hint": "Green and gold for Eid al-Fitr and Eid al-Adha, from the day your district sights the moon."
+      }
+    }
   }
 }

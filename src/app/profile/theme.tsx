@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { BackLink } from '@/components/back-link';
@@ -7,7 +7,9 @@ import { Icon } from '@/components/icon';
 import { ListRow } from '@/components/list-row';
 import { Screen } from '@/components/screen';
 import { SCHEME_CHOICES, useSchemeChoice, type SchemeChoice } from '@/theme/scheme-choice';
-import { space, type } from '@/theme/tokens';
+import { useSeasonChoice } from '@/theme/season-choice';
+import type { SeasonPrefs } from '@/theme/season';
+import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors, useDeviceScheme } from '@/theme/use-scheme';
 
 /**
@@ -23,6 +25,11 @@ import { useColors, useDeviceScheme } from '@/theme/use-scheme';
  * the language picker next door. Language resolves its faces once at import, so the type
  * scale cannot follow a switch; colour is read per render through `useColors`, so every
  * screen in the tree repaints the moment this writes.
+ *
+ * **The seasonal switches below are three, not one**, and the observances default to
+ * off. The app covers four districts and Zanskar is largely Buddhist, so turning a
+ * phone black for Muharram because the calendar says so would be the app deciding
+ * what its owner observes. The seasons themselves assume nothing and are on.
  *
  * Each row says which scheme it would actually give you — `system` resolves to one of the
  * two and names it — because "System" alone tells a reader nothing about what they are
@@ -40,6 +47,10 @@ export default function ThemeScreen() {
   const colors = useColors();
   const deviceScheme = useDeviceScheme();
   const { choice, setChoice } = useSchemeChoice();
+  const { prefs, setPrefs } = useSeasonChoice();
+
+  const toggle = (key: keyof SeasonPrefs) => (next: boolean) =>
+    setPrefs({ ...prefs, [key]: next });
 
   return (
     <Screen>
@@ -71,6 +82,34 @@ export default function ThemeScreen() {
         ))}
       </Card>
 
+      <Text style={[type.bodySmall, styles.heading, { color: colors.text }]}>
+        {t('theme.seasonal.title')}
+      </Text>
+      <Text style={[type.caption, { color: colors.textSecondary }]}>
+        {t('theme.seasonal.intro')}
+      </Text>
+
+      <Card>
+        {(['seasons', 'muharram', 'eid'] as const).map((key) => (
+          <View key={key} style={styles.switchRow}>
+            <View style={styles.grow}>
+              <Text style={[type.bodySmall, styles.rowTitle, { color: colors.text }]}>
+                {t(`theme.seasonal.${key}.title`)}
+              </Text>
+              <Text style={[type.caption, { color: colors.textSecondary }]}>
+                {t(`theme.seasonal.${key}.hint`)}
+              </Text>
+            </View>
+            <Switch
+              value={prefs[key]}
+              onValueChange={toggle(key)}
+              accessibilityLabel={t(`theme.seasonal.${key}.title`)}
+              trackColor={{ true: colors.primary, false: colors.border }}
+            />
+          </View>
+        ))}
+      </Card>
+
       <View style={styles.footnote}>
         <Icon name="sun" size={14} color={colors.textSecondary} />
         <Text style={[type.caption, styles.grow, { color: colors.textSecondary }]}>
@@ -84,4 +123,12 @@ export default function ThemeScreen() {
 const styles = StyleSheet.create({
   footnote: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
   grow: { flex: 1 },
+  heading: { fontFamily: fontFamily.semibold, fontWeight: '600' },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.sm,
+  },
+  rowTitle: { fontFamily: fontFamily.semibold, fontWeight: '600' },
 });

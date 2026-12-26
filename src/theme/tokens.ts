@@ -89,12 +89,170 @@ export const palette = {
   },
 } as const;
 
+/**
+ * Seasons and observances, as overrides on the palette above rather than palettes of
+ * their own. A season shifts a handful of tokens; everything it does not name is the
+ * base. That is deliberate: `check-contrast.py` has to clear every season in both
+ * schemes, and a season that redefined twenty tokens would be twenty new ways to fall
+ * under the floor without anyone noticing.
+ *
+ * Hue moves, lightness does not. Spec 08.6's floors exist because these screens are read
+ * outdoors at 3,000 m in snow glare, so a "snow vibe" that pales the background is the
+ * one thing a winter theme must not do.
+ *
+ * `danger` is never overridden. Red means danger, and Muharram's red is an accent; two
+ * reds that mean different things is worse than one that means less.
+ */
+export const SEASONS = ['base', 'winter', 'bloom', 'summer', 'muharram', 'eid'] as const;
+export type Season = (typeof SEASONS)[number];
+
+/**
+ * Muharram is mourning, and it reads black. It takes the dark scheme whatever the user
+ * chose, which is the one place a season overrules the Appearance setting — the escape
+ * is to turn the observance off, not to force it light.
+ */
+export const SEASONS_FORCING_DARK: readonly Season[] = ['muharram'];
+
+export const seasonOverrides = {
+  base: { light: {}, dark: {} },
+
+  // Deep winter. The warm parchment goes cold and the apricot accent gives way to the
+  // glacier teal that is already in the palette as `info`.
+  winter: {
+    light: {
+      bg: '#EDF1F6',
+      surfaceAlt: '#F5F8FC',
+      border: '#D5DDE8',
+      borderSoft: '#E3EAF2',
+      accent: '#2F6F80',
+      accentSoft: '#DBEAEF',
+      primarySoft: '#DCE2EE',
+    },
+    dark: {
+      bg: '#0B1220',
+      surface: '#151E33',
+      surfaceAlt: '#1D2740',
+      border: '#2A3553',
+      borderSoft: '#222C47',
+      accent: '#79B6C7',
+      accentSoft: '#1B2E36',
+    },
+  },
+
+  // Apricot blossom. Kargil's orchards flower before anything else is green, so this is
+  // blossom pink over leaf green — the fruit itself belongs to summer.
+  bloom: {
+    light: {
+      bg: '#FBF1EE',
+      surfaceAlt: '#FDF6F3',
+      border: '#EFDCD6',
+      borderSoft: '#F5E7E2',
+      primary: '#3C6B4C',
+      primaryPressed: '#325B40',
+      primarySoft: '#DDE8DF',
+      accent: '#BE4E62',
+      accentSoft: '#FBE0E5',
+    },
+    dark: {
+      bg: '#121017',
+      surface: '#1D1A24',
+      surfaceAlt: '#262232',
+      border: '#352F42',
+      borderSoft: '#2B2636',
+      primary: '#86C09A',
+      primaryPressed: '#6FA382',
+      primarySoft: '#1E2A22',
+      onPrimary: '#121017',
+      accent: '#E58FA0',
+      accentSoft: '#3A2229',
+    },
+  },
+
+  // The short green season, and ripe apricots.
+  summer: {
+    light: {
+      bg: '#F2F6EB',
+      surfaceAlt: '#F8FBF2',
+      border: '#DCE5CD',
+      borderSoft: '#E8EFDC',
+      primary: '#2F5D43',
+      primaryPressed: '#274E38',
+      primarySoft: '#DCE8DF',
+      accent: '#A2621C',
+      accentSoft: '#FBE8D2',
+    },
+    dark: {
+      bg: '#0C1410',
+      surface: '#16201A',
+      surfaceAlt: '#1F2B23',
+      border: '#2B3A30',
+      borderSoft: '#233027',
+      primary: '#7CBF95',
+      primaryPressed: '#68A37D',
+      primarySoft: '#1C2C22',
+      onPrimary: '#0C1410',
+      accent: '#E09A4E',
+      accentSoft: '#33261A',
+    },
+  },
+
+  // The month of Muharram. Black carries it; green is the Ahl al-Bayt and red is
+  // Karbala, and both stay as accents rather than filling the screen. Nothing animates.
+  muharram: {
+    light: {},
+    dark: {
+      bg: '#09090B',
+      surface: '#131316',
+      surfaceAlt: '#1A1A1E',
+      ink: '#ECECEF',
+      inkSoft: '#A8A8B0',
+      inkFaint: '#6E6E78',
+      border: '#28282E',
+      borderSoft: '#1F1F24',
+      primary: '#5F9470',
+      primaryPressed: '#55876A',
+      primarySoft: '#16211A',
+      onPrimary: '#09090B',
+      accent: '#B4473C',
+      accentSoft: '#2A1715',
+    },
+  },
+
+  // Eid al-Fitr and Eid al-Adha. Fresh green and gold.
+  eid: {
+    light: {
+      bg: '#F0F7F1',
+      surfaceAlt: '#F7FBF8',
+      border: '#D3E5D8',
+      borderSoft: '#E2EFE5',
+      primary: '#2A6B47',
+      primaryPressed: '#235A3B',
+      primarySoft: '#D8E9DE',
+      accent: '#8A6610',
+      accentSoft: '#F7EBCB',
+    },
+    dark: {
+      bg: '#0A1410',
+      surface: '#14201A',
+      surfaceAlt: '#1D2B24',
+      border: '#2A3A31',
+      borderSoft: '#223028',
+      primary: '#6FC28F',
+      primaryPressed: '#5CA577',
+      primarySoft: '#172A1F',
+      onPrimary: '#0A1410',
+      accent: '#DCB44E',
+      accentSoft: '#33290F',
+    },
+  },
+} as const;
+
 export type Scheme = keyof typeof palette;
 export type ColorToken = keyof (typeof palette)['light'];
 
 /** Semantic aliases. Screens use these; only the design system touches raw tokens. */
-export const semantic = (scheme: Scheme) => {
-  const c = palette[scheme];
+export const semantic = (scheme: Scheme, season: Season = 'base') => {
+  const c = { ...palette[scheme], ...seasonOverrides[season][scheme] };
   return {
     primary: c.primary,
     primaryPressed: c.primaryPressed,

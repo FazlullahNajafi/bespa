@@ -41,6 +41,47 @@ def parse_palette(src: str) -> dict[str, dict[str, str]]:
     return out
 
 
+def _balanced(src: str, key: str) -> str:
+    """The `{...}` that follows `key:` or `const key =`, braces matched."""
+    m = re.search(rf"(?:const\s+{key}\s*=|\b{key}\s*:)\s*\{{", src)
+    if not m:
+        return ""
+    i = m.end() - 1
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[i + 1 : j]
+    return ""
+
+
+def _pairs(block: str) -> dict[str, str]:
+    return dict(re.findall(r"(\w+):\s*'(#[0-9a-fA-F]{6})'", block))
+
+
+def parse_seasons(src: str) -> tuple[list[str], set[str], dict[str, dict[str, dict[str, str]]]]:
+    """`seasonOverrides`, as {season: {scheme: {token: hex}}}, plus which force dark."""
+    names = re.search(r"export const SEASONS = \[(.*?)\] as const;", src, re.S)
+    seasons = re.findall(r"'(\w+)'", names.group(1)) if names else ["base"]
+
+    forcing = re.search(
+        r"export const SEASONS_FORCING_DARK[^=]*=\s*\[(.*?)\]", src, re.S
+    )
+    dark_only = set(re.findall(r"'(\w+)'", forcing.group(1))) if forcing else set()
+
+    body = _balanced(src, "seasonOverrides")
+    out: dict[str, dict[str, dict[str, str]]] = {}
+    for season in seasons:
+        block = _balanced(body, season)
+        out[season] = {
+            scheme: _pairs(_balanced(block, scheme)) for scheme in ("light", "dark")
+        }
+    return seasons, dark_only, out
+
+
 def _channel(c: int) -> float:
     x = c / 255
     return x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
@@ -87,7 +128,22 @@ def main() -> int:
     palette = parse_palette(src)
     failures: list[str] = []
 
-    for scheme, colours in palette.items():
+    seasons, dark_only, overrides = parse_seasons(src)
+
+    combos: list[tuple[str, dict[str, str]]] = []
+    for season in seasons:
+        for scheme in ("light", "dark"):
+            # Muharram takes the dark scheme whatever the user chose, so a light
+            # Muharram palette is never rendered and asserting one would invent a
+            # requirement the app does not have.
+            if season in dark_only and scheme == "light":
+                continue
+            merged = dict(palette[scheme])
+            merged.update(overrides.get(season, {}).get(scheme, {}))
+            name = scheme if season == "base" else f"{season} {scheme}"
+            combos.append((name, merged))
+
+    for scheme, colours in combos:
         print(f"\n{scheme}:")
         for label, fg, bg, floor in RULES:
             if fg not in colours or bg not in colours:
@@ -135,7 +191,7 @@ def main() -> int:
         for f in failures:
             print(f"  - {f}")
         return 1
-    print("all contrast rules pass in both themes")
+    print("all contrast rules pass in every season, in both themes")
     return 0
 
 

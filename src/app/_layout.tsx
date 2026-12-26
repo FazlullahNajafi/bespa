@@ -11,6 +11,7 @@ import * as Updates from 'expo-updates';
 import i18n, { syncDirection, type Language } from '@/i18n';
 import { applyPendingUpdate } from '@/lib/apply-update';
 import { SchemeChoiceProvider } from '@/theme/scheme-choice';
+import { SeasonChoiceProvider } from '@/theme/season-choice';
 import { restart, storedLanguage } from '@/lib/language';
 import { persistOptions, queryClient } from '@/lib/queryClient';
 import { useSession } from '@/store/session';
@@ -287,7 +288,11 @@ function RootLayout() {
         {/* Outside the navigator, so changing the scheme re-renders every screen at
             once rather than only the one the chooser happens to be sitting on. */}
         <SchemeChoiceProvider>
-          <RootNavigator />
+          {/* Inside the scheme provider, because Muharram overrules the scheme and
+              the season has to be resolvable before `useScheme` answers. */}
+          <SeasonChoiceProvider>
+            <RootNavigator />
+          </SeasonChoiceProvider>
         </SchemeChoiceProvider>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
