@@ -95,3 +95,9 @@ button.quiet { background: transparent; color: var(--ink-soft); border: 1px soli
 .msg { border-radius: 10px; padding: 12px 14px; font-size: 15px; margin-bottom: 16px; }
 .msg.bad { background: #f7e4e0; color: #7d3022; border: 1px solid #e3bdb4; }
 .msg.ok  { background: #e3ede6; color: #2f4b3a; border: 1px solid #bcd3c4; }
+
+.or {
+  text-align: center; color: var(--ink-faint); font-size: 13px;
+  text-transform: uppercase; letter-spacing: 0.08em; margin: 14px 0;
+}
+.hint { color: var(--ink-soft); font-size: 14px; margin: 16px 0 0; }

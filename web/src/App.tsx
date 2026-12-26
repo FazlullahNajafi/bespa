@@ -8,11 +8,23 @@ import { Admin } from './pages/Admin';
  * keep current; this site has one public page and one sign-in, and the hash survives a
  * reload and the back button, which is all a router would have bought here.
  */
+/**
+ * `?admin=1` as well as `#admin`, because Google's redirect comes back with Supabase's
+ * tokens occupying the hash. Without this the reader lands on the public page after a
+ * successful sign-in, which reads as a failure.
+ */
+function wantsAdmin(): boolean {
+  return (
+    window.location.hash === '#admin' ||
+    new URLSearchParams(window.location.search).has('admin')
+  );
+}
+
 export function App() {
-  const [route, setRoute] = useState(() => window.location.hash);
+  const [route, setRoute] = useState(() => (wantsAdmin() ? '#admin' : window.location.hash));
 
   useEffect(() => {
-    const on = () => setRoute(window.location.hash);
+    const on = () => setRoute(wantsAdmin() ? '#admin' : window.location.hash);
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);

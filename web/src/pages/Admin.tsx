@@ -65,6 +65,31 @@ export function Admin({ onHome }: { onHome: () => void }) {
     };
   }, [session]);
 
+  /**
+   * Where Google sends the browser back.
+   *
+   * `?admin=1` rather than `#admin`, and that is not a style choice: Supabase returns
+   * its tokens in the hash fragment, so a hash route would be overwritten the moment
+   * the redirect lands and the reader would be dropped on the public page, signed in,
+   * wondering what happened. A query parameter survives both the implicit and the PKCE
+   * flow. `BASE_URL` is `/bespa/` on Pages and `/` locally, so this works in both.
+   */
+  const backHere = `${window.location.origin}${import.meta.env.BASE_URL}?admin=1`;
+
+  async function withGoogle() {
+    setBusy(true);
+    setError(null);
+    const { error: e3 } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: backHere },
+    });
+    if (e3) {
+      setBusy(false);
+      setError('Google sign-in is not available right now.');
+    }
+    // On success the browser leaves this page, so there is nothing to clean up.
+  }
+
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -151,6 +176,14 @@ export function Admin({ onHome }: { onHome: () => void }) {
           <button type="submit" disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
+          <div className="or">or</div>
+          <button type="button" className="quiet" disabled={busy} onClick={() => void withGoogle()}>
+            Continue with Google
+          </button>
+          <p className="hint">
+            Use Google if that is how you sign in to the app — an account created that
+            way has no password.
+          </p>
         </form>
       )}
     </div>

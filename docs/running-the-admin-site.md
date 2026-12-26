@@ -43,6 +43,28 @@ That check is a courtesy, not the boundary. The boundary is row-level security:
 `has_role('super_admin')` short-circuits `admins_geo`, so the database refuses a
 non-administrator whatever the page chooses to draw.
 
+## Google sign-in needs the redirect allowed
+
+The site offers Google as well as a password, because the owner's own account was
+created with Google and so has no password — a sign-in form alone locked out the only
+super administrator there is.
+
+Supabase will refuse to send the browser back unless the address is on its allow list.
+**Dashboard → Authentication → URL Configuration → Redirect URLs**, add both:
+
+```
+https://fazlullahnajafi.github.io/bespa/**
+http://localhost:5174/**
+```
+
+While you are there, **Site URL** is still `http://localhost:3000`, which is Supabase's
+default and nobody's address. It is what a password-reset mail points at.
+
+The redirect comes back to `?admin=1`, not `#admin`, and that matters: Supabase returns
+its tokens in the hash fragment, so a hash route is overwritten the moment the redirect
+lands and the reader is dropped on the public page, signed in, with no idea what
+happened. `src/App.tsx` reads either.
+
 ## It is kept out of the app's toolchain on purpose
 
 Four places had to be told about `web/`, and each would have failed in its own way:
