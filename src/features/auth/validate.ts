@@ -34,21 +34,32 @@ export function validateName(value: string): string | undefined {
   return undefined;
 }
 
-/** The length Supabase's `{{ .Token }}` is, and what the field is sized for. */
-export const CODE_LENGTH = 6;
+/**
+ * The length of Supabase's `{{ .Token }}` is a project setting, not a constant: the
+ * dashboard allows six to ten and the hosted project was issuing EIGHT while this file
+ * said six. The field capped input at six and the validator refused anything else, so
+ * every code arrived unenterable — a screen that rendered perfectly and could never
+ * work, which is the failure mode this repo keeps meeting.
+ *
+ * So the app accepts the range the server can send and lets the server be the judge of
+ * the digits. `CODE_MAX_LENGTH` sizes the field; it is not a claim about the setting.
+ */
+export const CODE_MIN_LENGTH = 6;
+export const CODE_MAX_LENGTH = 10;
 
 /**
- * A six-digit email code.
+ * An email code.
  *
  * Non-digits are stripped before this is called rather than rejected, because the common
  * way a code arrives is pasted with a space or a stray letter from the surrounding
- * sentence, and refusing that teaches people the field is broken. What is left has to be
- * exactly six digits: five means they are still typing and six-plus means they caught
- * something else from the email.
+ * sentence, and refusing that teaches people the field is broken. Below the minimum they
+ * are still typing; past the maximum they have caught something else from the email.
  */
 export function validateCode(value: string): string | undefined {
   const digits = value.replace(/\D/g, '');
   if (!digits) return 'auth.validation.codeRequired';
-  if (digits.length !== CODE_LENGTH) return 'auth.validation.codeLength';
+  if (digits.length < CODE_MIN_LENGTH || digits.length > CODE_MAX_LENGTH) {
+    return 'auth.validation.codeLength';
+  }
   return undefined;
 }

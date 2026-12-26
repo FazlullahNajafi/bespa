@@ -8,7 +8,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { resendEmailCode, verifyEmailCode } from '@/api/auth';
-import { CODE_LENGTH, validateCode } from '@/features/auth/validate';
+import { CODE_MAX_LENGTH, validateCode } from '@/features/auth/validate';
 import { space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
 
@@ -111,12 +111,12 @@ export default function VerifyScreen() {
         // Digits only as they type: the code is often pasted with a trailing space or
         // picked up with a word from the sentence around it, and silently keeping the
         // digits is kinder than an error that says the code is wrong when it is not.
-        onChangeText={(next) => setCode(next.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+        onChangeText={(next) => setCode(next.replace(/\D/g, '').slice(0, CODE_MAX_LENGTH))}
         error={fieldError ? t(fieldError) : undefined}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
-        maxLength={CODE_LENGTH}
+        maxLength={CODE_MAX_LENGTH}
       />
     </Screen>
   );

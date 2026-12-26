@@ -9,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { requestPasswordReset, resetPassword } from '@/api/auth';
 import {
-  CODE_LENGTH,
+  CODE_MAX_LENGTH,
   validateCode,
   validateEmail,
   validatePassword,
@@ -129,12 +129,12 @@ export default function ForgotScreen() {
           <TextField
             label={t('auth.verify.codeLabel')}
             value={code}
-            onChangeText={(next) => setCode(next.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+            onChangeText={(next) => setCode(next.replace(/\D/g, '').slice(0, CODE_MAX_LENGTH))}
             error={errors.code ? t(errors.code) : undefined}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
-            maxLength={CODE_LENGTH}
+            maxLength={CODE_MAX_LENGTH}
           />
           <TextField
             label={t('auth.forgot.newPassword')}

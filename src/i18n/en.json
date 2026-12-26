@@ -50,7 +50,7 @@
       "passwordRequired": "Please enter a password.",
       "passwordTooShort": "Passwords must be at least 8 characters.",
       "codeRequired": "Enter the code from the email",
-      "codeLength": "The code is six digits"
+      "codeLength": "Enter every digit from the email"
     },
     "phoneLater": "You can add and verify your phone number later, from your profile.",
     "verify": {
