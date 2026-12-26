@@ -1,3 +1,5 @@
+import { Brand } from '../brand';
+
 /**
  * The public page.
  *
@@ -12,9 +14,7 @@ export function Home({ onAdmin }: { onAdmin: () => void }) {
     <>
       <div className="wrap">
         <header className="top">
-          <div className="brand">
-            <span className="mark" aria-hidden="true">ب</span> Bespa
-          </div>
+          <Brand />
           <nav>
             <a href="#what">What it carries</a>
             <a href="#languages">Languages</a>

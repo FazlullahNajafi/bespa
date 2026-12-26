@@ -76,3 +76,47 @@ No administration tools. The three worth building, in order of what they unblock
 3. **Places and gallery moderation** — both have `pending` rows and no reviewer.
 
 Each is deliberately absent rather than half-built.
+
+## Changing the logo
+
+Replace **`web/public/logo.svg`** and nothing else. The header mark and the favicon
+both read that one path, through `web/src/brand.tsx`.
+
+Keep it square. The header draws it at 34px and the favicon at 16px, and a wide logo
+shrinks to nothing in both. It sits on Suru Dawn indigo `#2B3A6B`, so a light or white
+mark reads best; if the logo carries its own background, drop the `background` on
+`.mark` in `styles.css` rather than compositing one logo on another.
+
+Moving to a PNG means two lines: `LOGO` in `brand.tsx` and the `<link rel="icon">` in
+`index.html`.
+
+## Deploying
+
+`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages on any
+push to `main` that touches `web/`. Pages rather than Vercel or Netlify because this
+repository is already here and already public — no new account, no new service,
+nothing to bill.
+
+**One manual step, once:** Settings → Pages → Build and deployment → Source →
+**GitHub Actions**. Until that is done the workflow runs and the deploy step fails
+with "Pages is not enabled". There is no way to set it from a shell without a token.
+
+The site then lives at `https://fazlullahnajafi.github.io/bespa/`.
+
+Two things about that URL are load-bearing:
+
+- **It is a subpath, not a domain root.** Vite is told through `PAGES_BASE`, and
+  without it every asset URL points at `/` and the page loads blank while 404ing for
+  its own JavaScript.
+- **Routing is a hash**, `#admin`, which needs no server rewrites. A path-based router
+  would 404 on reload, because Pages serves files and knows nothing about routes.
+
+The two `VITE_*` values are written into the workflow rather than kept as repository
+secrets. Neither is secret — both are already committed in `eas.json` in this public
+repository and ship inside every APK — and a missing secret is how the announce job
+failed in under a second, 58 times, without anybody noticing. The `sb_secret_` key is
+a different thing and must never appear there.
+
+**Testing the Pages build on Windows needs `export MSYS_NO_PATHCONV=1` first.** Git
+Bash reads `/bespa/` as a path and rewrites it, so the build silently comes out with
+`href="/Program Files/Git/bespa/..."`. CI runs on Ubuntu and is unaffected.

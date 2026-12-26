@@ -40,7 +40,11 @@ header.top {
 .brand .mark {
   width: 34px; height: 34px; border-radius: 9px; background: var(--primary);
   color: var(--on-primary); display: grid; place-items: center; font-size: 17px;
+  /* If the real logo carries its own background, drop the `background` above rather
+     than compositing one logo on another. */
+  overflow: hidden;
 }
+.brand .mark img { display: block; }
 nav a { color: var(--ink-soft); text-decoration: none; margin-left: 20px; font-size: 15px; }
 nav a:hover { color: var(--primary); }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
+import { Brand } from '../brand';
 import { supabase } from '../supabase';
 
 /**
@@ -93,9 +94,7 @@ export function Admin({ onHome }: { onHome: () => void }) {
   return (
     <div className="wrap">
       <header className="top">
-        <div className="brand">
-          <span className="mark" aria-hidden="true">ب</span> Bespa
-        </div>
+        <Brand />
         <nav>
           <a
             href="#home"

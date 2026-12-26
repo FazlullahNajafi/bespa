@@ -1,0 +1,81 @@
+# Publishes web/ to GitHub Pages.
+#
+# Pages rather than Vercel or Netlify because the repository is already here and
+# already public: no new account, no new service, nothing to bill. The site is static
+# files, which is all Pages serves.
+#
+# ONE MANUAL STEP, once: Settings -> Pages -> Build and deployment -> Source ->
+# "GitHub Actions". Until that is done this workflow runs and the deploy step fails
+# with "Pages is not enabled". There is no API-free way to set it from here.
+name: Admin site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# Pages wants exactly one deploy at a time, and the newest is the one worth having.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+        working-directory: web
+
+      - run: npx tsc --noEmit
+        working-directory: web
+
+      - run: npm run build
+        working-directory: web
+        env:
+          PAGES_BASE: /bespa/
+          # Not secrets, and deliberately not repository secrets. Both values are
+          # already committed in eas.json in this public repository and ship inside
+          # every APK; the publishable key is only as powerful as row-level security
+          # allows. Putting them here means the build cannot fail green the way the
+          # announce job did for 58 runs because a secret was never set.
+          #
+          # The sb_secret_ key is a different thing entirely and must never appear in
+          # this file, in web/, or in anything the browser receives.
+          VITE_SUPABASE_URL: https://oibfmuwjzzbqtybwafxa.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_08D7rfI9fVwxNm2C_xaR9w_S5t1-Gip' }}
+
+      - name: Fail if the build produced nothing
+        working-directory: web
+        run: |
+          test -f dist/index.html || { echo "::error::dist/index.html is missing"; exit 1; }
+          echo "### Admin site built" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`dist\` is $(du -sh dist | cut -f1), $(find dist -type f | wc -l) files." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

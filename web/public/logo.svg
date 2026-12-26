@@ -1,0 +1,22 @@
+<!--
+  PLACEHOLDER — replace this file with the real Bespa logo.
+
+  Nothing else needs changing: `src/brand.tsx` points here and the header and the
+  favicon both read it. Keep the name and the path.
+
+  What to supply:
+    - SVG if you have it, so it stays sharp at every size. A 512x512 PNG also works;
+      if you switch format, change the extension in src/brand.tsx too.
+    - A square viewBox. The header draws it at 34px and a favicon at 16px, and a wide
+      logo shrinks to nothing in both.
+    - It sits on the Suru Dawn indigo #2B3A6B here, so a mark that is light or white
+      reads best. If the logo carries its own background, drop the `.mark` background
+      in styles.css.
+
+  This placeholder is the Perso-Arabic letter beh, for Bespa, and is a stand-in only.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bespa">
+  <path d="M14 26 Q32 46 50 26" fill="none" stroke="#FFFFFF" stroke-width="5"
+        stroke-linecap="round" />
+  <circle cx="32" cy="50" r="3.2" fill="#FFFFFF" />
+</svg>
