@@ -12,6 +12,7 @@ import i18n, { syncDirection, type Language } from '@/i18n';
 import { applyPendingUpdate } from '@/lib/apply-update';
 import { SchemeChoiceProvider } from '@/theme/scheme-choice';
 import { SeasonChoiceProvider } from '@/theme/season-choice';
+import { LiveLocationProvider } from '@/features/rides/live-location';
 import { restart, storedLanguage } from '@/lib/language';
 import { persistOptions, queryClient } from '@/lib/queryClient';
 import { useSession } from '@/store/session';
@@ -291,7 +292,9 @@ function RootLayout() {
           {/* Inside the scheme provider, because Muharram overrules the scheme and
               the season has to be resolvable before `useScheme` answers. */}
           <SeasonChoiceProvider>
-            <RootNavigator />
+            <LiveLocationProvider>
+              <RootNavigator />
+            </LiveLocationProvider>
           </SeasonChoiceProvider>
         </SchemeChoiceProvider>
       </SafeAreaProvider>

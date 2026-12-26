@@ -221,8 +221,18 @@ export function mapPage(o: {
              c: { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 } };
   }
 
-  document.getElementById('in').onclick = function () { setZoom(z + 1); };
-  document.getElementById('out').onclick = function () { setZoom(z - 1); };
+  // The buttons zoom about the van, not the middle of the screen. Anchoring on the
+  // centre is what a general-purpose map does, and it is wrong here: this screen exists
+  // to watch one vehicle, so each tap doubled the van's distance from the centre and
+  // two taps carried it off a 360px phone entirely. Pinch still anchors between the
+  // fingers, which is the gesture's own meaning.
+  function vanAnchor() {
+    var W = window.innerWidth, H = window.innerHeight;
+    var w = worldOf(van, z);
+    return { x: w.x - (centre.x - W / 2), y: w.y - (centre.y - H / 2) };
+  }
+  document.getElementById('in').onclick = function () { setZoom(z + 1, vanAnchor()); };
+  document.getElementById('out').onclick = function () { setZoom(z - 1, vanAnchor()); };
   document.getElementById('recentre').onclick = recentre;
   window.addEventListener('resize', function () { draw(); });
 

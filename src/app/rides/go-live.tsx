@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -19,7 +19,6 @@ import {
   useClearLiveLocation,
   useLiveBoard,
   useMyLiveDefaults,
-  useSetLiveLocation,
   useMyVehicles,
   useSetLiveSeats,
 } from '@/api/rides';
@@ -27,7 +26,7 @@ import { useAmVerifiedDriver } from '@/api/driver';
 import { useMyPrivate, useMyProfile } from '@/api/profile';
 import { useGeoUnit } from '@/api/geo';
 import { useSession } from '@/store/session';
-import { USABLE_ACCURACY_M, getPreciseFix } from '@/lib/location';
+import { useLiveLocation } from '@/features/rides/live-location';
 import { COUNTRY_CODE, fromE164, isValidNational, toE164 } from '@/lib/phone';
 import { fontFamily, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -71,14 +70,12 @@ export default function GoLiveScreen() {
   const setSeats = useSetLiveSeats();
   const endLive = useEndLive();
   const usual = useMyLiveDefaults(Boolean(session));
-  const setLocation = useSetLiveLocation();
   const clearLocation = useClearLiveLocation();
 
-  // Sharing is off until the driver turns it on, and it is not remembered between
-  // rides. A setting that persists would mean a driver who agreed once keeps
-  // broadcasting on every trip afterwards, which is not what they agreed to.
-  const [sharing, setSharing] = useState(false);
-  const [locationNote, setLocationNote] = useState<string | null>(null);
+  // Sharing lives above this screen, so the fixes carry on while the driver looks at
+  // the board or anywhere else in the app. See `features/rides/live-location.tsx` for
+  // why it still stops when the app is not in front.
+  const { sharing, note: locationNote, setSharing, setLiveId } = useLiveLocation();
 
   const vehicle = vehicles.data?.[0] ?? null;
   const mine = useMemo(
@@ -94,58 +91,14 @@ export default function GoLiveScreen() {
   const [phone, setPhone] = useState<string | undefined>();
   const [note, setNote] = useState<{ key: string; bad: boolean } | null>(null);
 
-  // While the toggle is on and this screen is open, post a fix every half minute.
-  //
-  // Foreground only, and that is the whole design: a background-location grant would
-  // make this a tracking app, and the permission prompt says so in words that would
-  // stop a driver installing it. A driver going live already has the phone in their
-  // hand; the ride expires in 45 minutes regardless.
+  // Tell the loop above which ride the fixes belong to, and take the id away again
+  // when the screen goes or the ride does. The loop itself is in
+  // `features/rides/live-location.tsx`: it has to outlive this screen, because a driver
+  // who walks over to the board must not silently stop moving on it.
   const liveId = mine?.id ?? null;
-  // Held in a ref and refreshed in an effect, not during render: the interval below
-  // must not be torn down and rebuilt every time the mutation object changes
-  // identity, which would restart the thirty seconds on every render.
-  const postFix = useRef(setLocation);
   useEffect(() => {
-    postFix.current = setLocation;
-  });
-
-  useEffect(() => {
-    if (!sharing || !liveId) return;
-    let stopped = false;
-
-    async function send() {
-      const fix = await getPreciseFix();
-      if (stopped) return;
-      if (fix.status !== 'ok') {
-        // Turning the toggle back off is the honest answer: leaving it on with no
-        // position says the van is being tracked when it is not.
-        setSharing(false);
-        setLocationNote(fix.status === 'denied' ? 'rides.board.locationDenied' : 'rides.board.locationFailed');
-        return;
-      }
-      // A fix the handset itself calls hopeless is dropped here as well as refused by
-      // the server, so the driver is told rather than left watching a toggle that is
-      // on while nothing reaches the board.
-      if (fix.fix.accuracyM !== undefined && fix.fix.accuracyM > USABLE_ACCURACY_M) {
-        setLocationNote('rides.board.locationVague');
-        return;
-      }
-      setLocationNote(null);
-      await postFix.current.mutateAsync({
-        liveId: liveId as string,
-        lat: fix.fix.lat,
-        lng: fix.fix.lon,
-        accuracyM: fix.fix.accuracyM,
-      });
-    }
-
-    void send();
-    const timer = setInterval(() => void send(), 30_000);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }, [sharing, liveId]);
+    setLiveId(liveId);
+  }, [liveId, setLiveId]);
 
   const places = useMemo(() => {
     const name = village.data?.name_en?.trim();
@@ -319,7 +272,6 @@ export default function GoLiveScreen() {
                 />
               }
               onPress={() => {
-                setLocationNote(null);
                 if (sharing) {
                   setSharing(false);
                   void clearLocation.mutateAsync(mine.id);

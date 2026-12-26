@@ -76,7 +76,7 @@
     "invalid_credentials": "That email and password don't match. Check both and try again.",
     "email_taken": "An account already exists for that email. Try signing in instead.",
     "weak_password": "Please choose a longer password — at least 8 characters.",
-    "email_not_confirmed": "Please open the confirmation link we emailed you, then sign in.",
+    "email_not_confirmed": "Enter the six-digit code we emailed you to finish signing up.",
     "rate_limited": "Too many attempts. Please wait a minute and try again.",
     "not_permitted": "You don't have permission to do that.",
     "phone_unverified": "Please verify your phone number first.",

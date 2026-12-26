@@ -61,3 +61,24 @@ describe('the accuracy circle', () => {
     expect(mapPage({ ...base, vanAccuracyM: null })).toContain('vanAccuracy = null');
   });
 });
+
+describe('the zoom buttons', () => {
+  // Anchoring on the screen centre is correct for a general map and wrong for this
+  // one. With the van 80px off centre, a centre-anchored tap put it at 160px, the next
+  // at 320px, and on a 360px phone it was gone — while the reader was watching it.
+  // The van pin is the whole subject of the screen, so it is what the zoom holds still.
+  it('zoom about the van, not the middle of the screen', () => {
+    const html = mapPage(base);
+    expect(html).toContain('setZoom(z + 1, vanAnchor())');
+    expect(html).toContain('setZoom(z - 1, vanAnchor())');
+    expect(html).toContain('function vanAnchor()');
+  });
+
+  it('leaves pinch anchored between the fingers', () => {
+    // A pinch means "zoom about here" in a way a button does not, so it keeps its own
+    // anchor. If this ever becomes vanAnchor() the gesture starts fighting the hand.
+    const html = mapPage(base);
+    expect(html).toContain('setZoom(z + 1, now.c)');
+    expect(html).toContain('setZoom(z - 1, now.c)');
+  });
+});
