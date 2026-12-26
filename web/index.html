@@ -10,6 +10,25 @@
       name="description"
       content="Bespa carries village notices, shared transport, the local directory and the valley's calendar for the four districts of Kargil, Ladakh."
     />
+
+    <!--
+      This link will mostly travel by WhatsApp, which is how anything spreads here.
+      Without these a forwarded link shows a bare URL and nobody opens it.
+
+      There is deliberately no og:image yet. A link preview wants a 1200x630 PNG, and
+      inventing one before the logo exists would mean drawing branding nobody chose.
+      Add it with the logo — see docs/running-the-admin-site.md.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bespa" />
+    <meta property="og:title" content="Bespa — the community app for Kargil" />
+    <meta
+      property="og:description"
+      content="Village notices, shared transport, the directory and the valley's calendar — for Kargil, Drass, Sankoo and Zanskar."
+    />
+    <meta property="og:url" content="https://fazlullahnajafi.github.io/bespa/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#2B3A6B" />
   </head>
   <body>
     <div id="root"></div>

@@ -90,6 +90,12 @@ mark reads best; if the logo carries its own background, drop the `background` o
 Moving to a PNG means two lines: `LOGO` in `brand.tsx` and the `<link rel="icon">` in
 `index.html`.
 
+**Add an `og:image` at the same time.** The link previews in `index.html` carry title
+and description but no picture, because a preview wants a 1200x630 PNG and inventing
+one before the logo exists would be drawing branding nobody chose. This link will
+travel by WhatsApp more than anywhere else, and a preview with a picture is the
+difference between a forwarded link being opened and ignored.
+
 ## Deploying
 
 `.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages on any
