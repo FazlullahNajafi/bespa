@@ -1,0 +1,93 @@
+/* Suru Dawn, the app's light palette, copied from src/theme/tokens.ts. Copied rather
+   than imported: that file is a React Native module and importing it would drag the RN
+   toolchain into a Vite build. If the palette moves there, move it here. */
+:root {
+  --bg: #f6efe4;
+  --surface: #ffffff;
+  --surface-alt: #fbf6ec;
+  --ink: #1a2238;
+  --ink-soft: #5b6580;
+  --ink-faint: #9aa2b8;
+  --border: #e7dcc7;
+  --primary: #2b3a6b;
+  --primary-pressed: #25315b;
+  --primary-soft: #dfe3ee;
+  --on-primary: #ffffff;
+  --accent: #ce8150;
+  --danger: #b9543d;
+  --success: #548064;
+  --radius: 14px;
+  --measure: 62ch;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+header.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+.brand .mark {
+  width: 34px; height: 34px; border-radius: 9px; background: var(--primary);
+  color: var(--on-primary); display: grid; place-items: center; font-size: 17px;
+}
+nav a { color: var(--ink-soft); text-decoration: none; margin-left: 20px; font-size: 15px; }
+nav a:hover { color: var(--primary); }
+
+.hero { padding: 56px 0 40px; max-width: var(--measure); }
+.hero h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.02em; }
+.hero p { font-size: 19px; color: var(--ink-soft); margin: 0 0 14px; }
+.hero .where { color: var(--accent); font-weight: 600; }
+
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); padding: 16px 0 56px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+}
+.card h3 { margin: 0 0 8px; font-size: 17px; }
+.card p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+
+.band { background: var(--surface-alt); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.band .wrap { padding-top: 44px; padding-bottom: 44px; }
+.band h2 { margin: 0 0 10px; font-size: 24px; }
+.band p { color: var(--ink-soft); max-width: var(--measure); margin: 0 0 10px; }
+
+footer { padding: 36px 0 56px; color: var(--ink-faint); font-size: 14px; }
+footer a { color: var(--ink-soft); }
+
+/* Admin */
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 28px; max-width: 420px; margin: 56px auto;
+}
+.panel h2 { margin: 0 0 6px; font-size: 22px; }
+.panel .sub { color: var(--ink-soft); font-size: 15px; margin: 0 0 22px; }
+label { display: block; font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+input {
+  width: 100%; padding: 12px 14px; font-size: 16px; margin-bottom: 16px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt);
+  color: var(--ink);
+}
+input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+button {
+  width: 100%; padding: 13px 16px; font-size: 16px; font-weight: 600; cursor: pointer;
+  background: var(--primary); color: var(--on-primary);
+  border: 0; border-radius: 10px; min-height: 44px;
+}
+button:hover:not(:disabled) { background: var(--primary-pressed); }
+button:disabled { opacity: 0.6; cursor: default; }
+button.quiet { background: transparent; color: var(--ink-soft); border: 1px solid var(--border); }
+
+.msg { border-radius: 10px; padding: 12px 14px; font-size: 15px; margin-bottom: 16px; }
+.msg.bad { background: #f7e4e0; color: #7d3022; border: 1px solid #e3bdb4; }
+.msg.ok  { background: #e3ede6; color: #2f4b3a; border: 1px solid #bcd3c4; }
