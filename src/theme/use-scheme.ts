@@ -12,13 +12,23 @@ import { semantic, type Scheme } from './tokens';
  * A stored choice of `light` or `dark` overrides the device; `system` defers to it. This
  * is the one place that resolves the two, which is why every screen gets the override for
  * free and why none of them had to change to gain it.
+ *
+ * `useDeviceScheme` is the same normalisation without the override, for the one caller
+ * that has to report what the *phone* says rather than what the app is drawing: the
+ * "Follow my phone" row. Reading `useScheme()` there made it answer with its own
+ * output, so choosing Dark made the row claim the phone was dark.
  */
-export function useScheme(): Scheme {
+export function useDeviceScheme(): Scheme {
   const device = useColorScheme();
+  return device === 'dark' ? 'dark' : 'light';
+}
+
+export function useScheme(): Scheme {
+  const device = useDeviceScheme();
   const { choice } = useSchemeChoice();
 
   if (choice !== 'system') return choice;
-  return device === 'dark' ? 'dark' : 'light';
+  return device;
 }
 
 /** Convenience: the semantic palette for the current scheme. */

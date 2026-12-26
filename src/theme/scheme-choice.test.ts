@@ -10,6 +10,9 @@
  * default every user starts on and the one nobody would think to re-test.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { readSettingSync, writeSettingSync } from '@/lib/settings-store';
 import { SCHEME_CHOICES, storedSchemeChoice, type SchemeChoice } from './scheme-choice';
 
@@ -80,5 +83,40 @@ describe('writing', () => {
     const write = writeSettingSync as jest.MockedFunction<typeof writeSettingSync>;
     write('scheme', 'dark');
     expect(write).toHaveBeenCalledWith('scheme', 'dark');
+  });
+});
+
+/**
+ * The "Follow my phone" row reports what the PHONE says, which is not what the app is
+ * drawing. Reading the resolved scheme there made the row answer with its own effect:
+ * choose Dark on a light phone and it read "Currently Dark", so the one row whose whole
+ * job is to tell you what deferring would give you told you the opposite.
+ *
+ * The rule itself is asserted above, but the rule was never wrong — the screen called
+ * the wrong one. Only reading the screen catches that, which is why this reaches for the
+ * source the way `osm-map-page.test.ts` does.
+ */
+describe('the Appearance screen reports the device, not the resolution', () => {
+  const source = readFileSync(
+    join(__dirname, '..', 'app', 'profile', 'theme.tsx'),
+    'utf8',
+  );
+
+  it('interpolates the device scheme into theme.following', () => {
+    const row = /t\('theme\.following',\s*\{\s*scheme:\s*t\(`theme\.options\.\$\{(\w+)\}`\)/.exec(
+      source,
+    );
+    expect(row).not.toBeNull();
+    expect(row?.[1]).toBe('deviceScheme');
+  });
+
+  it('does not import useScheme, whose answer already honours the choice', () => {
+    // The import, not the whole file: the comment above the row names `useScheme` on
+    // purpose, to say what it used to do and why that was wrong.
+    const imported = /import \{([^}]*)\} from '@\/theme\/use-scheme'/.exec(source)?.[1];
+    expect(imported).toBeDefined();
+    const names = (imported ?? '').split(',').map((n) => n.trim());
+    expect(names).toContain('useDeviceScheme');
+    expect(names).not.toContain('useScheme');
   });
 });

@@ -8,7 +8,7 @@ import { ListRow } from '@/components/list-row';
 import { Screen } from '@/components/screen';
 import { SCHEME_CHOICES, useSchemeChoice, type SchemeChoice } from '@/theme/scheme-choice';
 import { space, type } from '@/theme/tokens';
-import { useColors, useScheme } from '@/theme/use-scheme';
+import { useColors, useDeviceScheme } from '@/theme/use-scheme';
 
 /**
  * Choosing light, dark, or the phone's own setting (spec 03.6).
@@ -38,7 +38,7 @@ const ICON_OF: Record<SchemeChoice, 'settings' | 'sun' | 'moon'> = {
 export default function ThemeScreen() {
   const { t } = useTranslation();
   const colors = useColors();
-  const scheme = useScheme();
+  const deviceScheme = useDeviceScheme();
   const { choice, setChoice } = useSchemeChoice();
 
   return (
@@ -55,9 +55,13 @@ export default function ThemeScreen() {
             title={t(`theme.options.${option}`)}
             // Only `system` is ambiguous, so only `system` has to say what it resolved
             // to. Spelling it out under "Light" would be noise.
+            //
+            // This reports the DEVICE scheme, not the resolved one. With `useScheme()`
+            // the row answered with its own effect: pick Dark and it read "Currently
+            // Dark" on a phone set to light.
             subtitle={
               option === 'system'
-                ? t('theme.following', { scheme: t(`theme.options.${scheme}`) })
+                ? t('theme.following', { scheme: t(`theme.options.${deviceScheme}`) })
                 : undefined
             }
             leading={<Icon name={ICON_OF[option]} size={20} color={colors.primary} />}
