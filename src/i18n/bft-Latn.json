@@ -70,7 +70,11 @@
   },
   "home": {
     "yourVillage": "Yinti rangyul",
+    "greeting": "Salam",
     "greetingNamed": "Salam, {{name}}"
+  },
+  "calendar": {
+    "today": "Ding"
   },
   "weather": {
     "clear": "Nam thangs",
@@ -78,6 +82,7 @@
     "fog": "Munpa",
     "rain": "chherpa",
     "snow": "Kha",
+    "storm": "Raru",
     "today": "Diring",
     "tomorrow": "Askya"
   },
@@ -85,26 +90,66 @@
     "levels": {
       "villagers": "Rangyul"
     },
+    "fields": {
+      "name": {
+        "label": "Yari Mintags"
+      },
+      "show_avatar": {
+        "label": "Yari photo"
+      },
+      "show_occupation": {
+        "label": "Yari Las-Kha"
+      },
+      "show_phone": {
+        "label": "Yari phone-number"
+      }
+    },
     "nothingToSave": "Dang sak pek chang tabdil masong set"
   },
   "profile": {
     "edit": {
-      "name": "Yari mintags sak zer",
-      "occupationOther": "Yari las po",
+      "name": "Yari mintags pu gang-ma",
+      "occupation": "Las-kha",
+      "occupationOther": "Yari Las-Kha",
+      "bioHint": "Line chik-ngis. Yari marzi in",
+      "nameRequired": "Yari ming po tong.",
       "picture": "Yari picture po"
     },
     "sections": {
       "editProfileHint": "Ming, las, phone, bio",
       "village": "Rangyul"
+    },
+    "occupations": {
+      "government_employee": "Sarkari mulazim"
     }
   },
+  "language": {
+    "title": "Rang-skat po rdom."
+  },
   "date": {
+    "today": "Ding",
+    "yesterday": "Gundya",
+    "daysAgo_one": "Jag {{count}} snan-la",
+    "daysAgo_other": "Jag {{count}} snan-la",
+    "weeksAgo_one": "Haftaik {{count}} dun-la",
+    "weeksAgo_other": "Hafta {{count}} dun-la",
+    "monthsAgo_one": "Lzaik {{count}} dun-la",
+    "monthsAgo_other": "Lza {{count}} dun-la",
+    "yearsAgo_one": "Lo-khor {{count}} dun la",
+    "yearsAgo_other": "Lo {{count}} dun la",
     "previousMonth": "Dunpa lza",
     "nextMonth": "Rgypa lza"
+  },
+  "notices": {
+    "official": "Sarkari"
   },
   "occupationStep": {
     "title": "Yerse chi las bat",
     "skip": "Dare skip bos"
+  },
+  "directory": {
+    "seatVacantWhy": "Umidwar chik su mabing min 2026 election nuk.",
+    "search": "Ming yambo tshol"
   },
   "composer": {
     "title": "Notice chik zbis",

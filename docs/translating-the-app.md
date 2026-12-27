@@ -76,6 +76,29 @@ list changes with them.
 turned out to be *Yinti rangyul*; the Arabic column is where it showed. Fix both when that
 happens — the Latin is what renders on the phone today.
 
+## Numbers, and why they are not in the sheet
+
+The 2026-12-27 sheet came back with these at the bottom, under no key:
+
+| | Purgi (Latin) | | Purgi (Latin) |
+|---|---|---|---|
+| One | Chik | Six | Truk |
+| Two | Ngis | Seven | Rdun |
+| Three | Sum | Eight | Rgyat |
+| Four | Jbri | Nine | Rgu |
+| Five | Ga | Ten | Rchu |
+
+They are recorded here rather than in a bundle because **nothing in the app spells a
+number out**. Seat numbers are drawn as digits (`rides.seatLabel` interpolates
+`{{number}}`), and every count goes through `{{count}}` — "3 seats available" is three
+in any of the five languages, and a digit is the most widely readable thing on the
+screen. Ten strings no screen asks for would be ten more rows for the next translator
+to scroll past.
+
+Kept because they will matter the day something reads a number aloud, or a seat is
+labelled in words, and because the vocabulary is harder to collect again than to write
+down.
+
 ## Save it as UTF-8
 
 Excel offers **"CSV UTF-8 (Comma delimited)"**. Use that one. The plain "CSV" option turns
