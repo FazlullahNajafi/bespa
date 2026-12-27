@@ -987,6 +987,16 @@
       "eid": {
         "title": "Mark Eid",
         "hint": "Green and gold for Eid al-Fitr and Eid al-Adha, from the day your district sights the moon."
+      },
+      "now": "Right now: {{season}}",
+      "preview": "{{season}} colours",
+      "names": {
+        "base": "Everyday",
+        "winter": "Winter",
+        "bloom": "Blossom",
+        "summer": "Summer",
+        "muharram": "Muharram",
+        "eid": "Eid"
       }
     }
   }

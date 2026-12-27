@@ -7,10 +7,10 @@ import { Icon } from '@/components/icon';
 import { ListRow } from '@/components/list-row';
 import { Screen } from '@/components/screen';
 import { SCHEME_CHOICES, useSchemeChoice, type SchemeChoice } from '@/theme/scheme-choice';
-import { useSeasonChoice } from '@/theme/season-choice';
+import { useSeason, useSeasonChoice } from '@/theme/season-choice';
 import type { SeasonPrefs } from '@/theme/season';
-import { fontFamily, space, type } from '@/theme/tokens';
-import { useColors, useDeviceScheme } from '@/theme/use-scheme';
+import { fontFamily, semantic, space, type, type Season } from '@/theme/tokens';
+import { useColors, useDeviceScheme, useScheme } from '@/theme/use-scheme';
 
 /**
  * Choosing light, dark, or the phone's own setting (spec 03.6).
@@ -34,6 +34,15 @@ import { useColors, useDeviceScheme } from '@/theme/use-scheme';
  * Each row says which scheme it would actually give you — `system` resolves to one of the
  * two and names it — because "System" alone tells a reader nothing about what they are
  * about to see, and the whole point of the screen is seeing it.
+ *
+ * **The seasonal half has to show its colours, for the same reason.** A switch whose
+ * effect is invisible reads as a broken switch, and two of these three are invisible
+ * most of the time: Eid is six days a year, Muharram one month, and a reader who turns
+ * either on in, say, December sees nothing change. So each row carries a strip of the
+ * palette it would draw — built with `semantic(scheme, season)`, which answers for a
+ * season whether or not it is the one in force — and the heading names the season that
+ * actually is. Without that line nothing on the screen distinguishes "switched on and
+ * waiting for Ramadan" from "switched on and not working".
  */
 
 const ICON_OF: Record<SchemeChoice, 'settings' | 'sun' | 'moon'> = {
@@ -42,12 +51,45 @@ const ICON_OF: Record<SchemeChoice, 'settings' | 'sun' | 'moon'> = {
   dark: 'moon',
 };
 
+/**
+ * What each switch is previewing. `seasons` is three palettes rather than one, because
+ * the switch turns on all three and showing only the current one would misreport what
+ * it does in March.
+ */
+const PREVIEWS_OF: Record<keyof SeasonPrefs, readonly Season[]> = {
+  seasons: ['winter', 'bloom', 'summer'],
+  muharram: ['muharram'],
+  eid: ['eid'],
+};
+
+/**
+ * Four chips of a season's palette: background, surface, primary, accent.
+ *
+ * Bordered rather than bare. Winter's light background is #EDF1F6 against a #FAF7F2
+ * card, which on a sunlit screen at 3,000 m is no edge at all — and a swatch nobody can
+ * see is worse than none, because it claims to be showing something.
+ */
+function Swatch({ season, scheme, label }: { season: Season; scheme: 'light' | 'dark'; label: string }) {
+  const c = semantic(scheme, season);
+  return (
+    <View style={styles.swatch} accessible accessibilityLabel={label}>
+      {[c.background, c.surfaceAlt, c.primary, c.accent].map((hex, i) => (
+        <View key={i} style={[styles.chip, { backgroundColor: hex }]} />
+      ))}
+    </View>
+  );
+}
+
 export default function ThemeScreen() {
   const { t } = useTranslation();
   const colors = useColors();
   const deviceScheme = useDeviceScheme();
   const { choice, setChoice } = useSchemeChoice();
   const { prefs, setPrefs } = useSeasonChoice();
+  const season = useSeason();
+  // The RESOLVED scheme, not the choice: a swatch has to be drawn in the light or dark
+  // the reader is actually in, or winter's dark navy is previewed as its light blue.
+  const scheme = useScheme();
 
   const toggle = (key: keyof SeasonPrefs) => (next: boolean) =>
     setPrefs({ ...prefs, [key]: next });
@@ -88,6 +130,9 @@ export default function ThemeScreen() {
       <Text style={[type.caption, { color: colors.textSecondary }]}>
         {t('theme.seasonal.intro')}
       </Text>
+      <Text style={[type.caption, styles.now, { color: colors.primary }]}>
+        {t('theme.seasonal.now', { season: t(`theme.seasonal.names.${season}`) })}
+      </Text>
 
       <Card>
         {(['seasons', 'muharram', 'eid'] as const).map((key) => (
@@ -99,6 +144,13 @@ export default function ThemeScreen() {
               <Text style={[type.caption, { color: colors.textSecondary }]}>
                 {t(`theme.seasonal.${key}.hint`)}
               </Text>
+              <View style={styles.swatches}>
+                {PREVIEWS_OF[key].map((s) => (
+                  <Swatch key={s} season={s} scheme={scheme} label={t('theme.seasonal.preview', {
+                    season: t(`theme.seasonal.names.${s}`),
+                  })} />
+                ))}
+              </View>
             </View>
             <Switch
               value={prefs[key]}
@@ -131,4 +183,17 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   rowTitle: { fontFamily: fontFamily.semibold, fontWeight: '600' },
+  now: { fontFamily: fontFamily.semibold, fontWeight: '600', marginTop: space.xs },
+  swatches: { flexDirection: 'row', gap: space.xs, marginTop: space.xs },
+  swatch: {
+    flexDirection: 'row',
+    // 4, not radius.card's 12: on a strip 14pt tall a 12 radius eats the chips.
+    borderRadius: 4,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    // Mid grey reads against both themes, which a token-based border cannot promise for
+    // six different palettes.
+    borderColor: '#8A8A8A',
+  },
+  chip: { width: 14, height: 14 },
 });

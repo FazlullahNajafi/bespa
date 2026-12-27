@@ -110,13 +110,47 @@ describe('the Appearance screen reports the device, not the resolution', () => {
     expect(row?.[1]).toBe('deviceScheme');
   });
 
-  it('does not import useScheme, whose answer already honours the choice', () => {
-    // The import, not the whole file: the comment above the row names `useScheme` on
-    // purpose, to say what it used to do and why that was wrong.
+  /**
+   * This used to ban the `useScheme` import outright. That was belt and braces over the
+   * assertion above, and it became wrong once the seasonal swatches arrived: a preview
+   * chip has to be painted in the light or dark the reader is actually in, or winter's
+   * dark navy is drawn as its light blue. So the ban is gone and what remains is the
+   * thing it was standing in for — that the two hooks are not quietly swapped, which is
+   * the only way the row could start reporting its own effect again while the
+   * interpolation above still reads `deviceScheme`.
+   */
+  it('keeps the device scheme and the resolved scheme in separate variables', () => {
     const imported = /import \{([^}]*)\} from '@\/theme\/use-scheme'/.exec(source)?.[1];
     expect(imported).toBeDefined();
     const names = (imported ?? '').split(',').map((n) => n.trim());
     expect(names).toContain('useDeviceScheme');
-    expect(names).not.toContain('useScheme');
+
+    expect(source).toMatch(/const deviceScheme = useDeviceScheme\(\)/);
+    // Whatever `useScheme()` feeds, it is not the variable the row above reads.
+    const resolved = /const (\w+) = useScheme\(\)/.exec(source);
+    if (resolved) expect(resolved[1]).not.toBe('deviceScheme');
+  });
+
+  /**
+   * The swatches are the only thing on screen that says what a seasonal switch does, and
+   * two of the three switches do nothing visible most of the year. Renaming `PREVIEWS_OF`
+   * or dropping the strip breaks nothing a reader would notice — the screen still draws,
+   * the switches still save — so it is asserted here rather than trusted.
+   */
+  it('previews every season a switch can turn on', () => {
+    expect(source).toMatch(/PREVIEWS_OF/);
+    for (const season of ['winter', 'bloom', 'summer', 'muharram', 'eid']) {
+      expect(source).toContain(`'${season}'`);
+    }
+    // Built from `semantic`, which answers for a season that is not in force. Reading
+    // `useColors()` instead would draw five identical strips of the current palette.
+    expect(source).toMatch(/semantic\(scheme, season\)/);
+  });
+
+  it('names the season actually in force', () => {
+    // Without this line nothing distinguishes "on, and waiting for Muharram" from
+    // "on, and not working".
+    expect(source).toMatch(/t\('theme\.seasonal\.now'/);
+    expect(source).toMatch(/const season = useSeason\(\)/);
   });
 });
