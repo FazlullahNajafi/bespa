@@ -37,6 +37,10 @@ jest.mock('@/lib/settings-store', () => ({
   readLanguageSync: () => 'bft-Latn',
 }));
 
+// Imported after the mocks on purpose: the factories above close over the `mock*`
+// spies, and importing `./live` pulls in `./index`, which runs the real i18next init
+// the moment it is evaluated.
+// eslint-disable-next-line import/first
 import { applyCachedTranslations, refreshTranslations } from './live';
 
 beforeEach(() => {
@@ -49,7 +53,7 @@ beforeEach(() => {
 describe('fetching the layer', () => {
   it('lays a flat key over the bundle as the nested shape i18next wants', async () => {
     mockSelect.mockResolvedValue({
-      data: [{ key: 'theme.seasonal.names.winter', text: 'Gun' }], error: null,
+      data: [{ key: 'theme.hints.seasonal', text: 'Gun la…' }], error: null,
     });
     const n = await refreshTranslations('bft-Latn');
 
@@ -57,7 +61,7 @@ describe('fetching the layer', () => {
     const [lng, ns, resources, deep, overwrite] = mockAdd.mock.calls[0];
     expect(lng).toBe('bft-Latn');
     expect(ns).toBe('translation');
-    expect(resources).toEqual({ theme: { seasonal: { names: { winter: 'Gun' } } } });
+    expect(resources).toEqual({ theme: { hints: { seasonal: 'Gun la…' } } });
     // Deep and overwriting, or it replaces the whole `theme` subtree with this one key
     // and every other theme string on the screen disappears.
     expect(deep).toBe(true);

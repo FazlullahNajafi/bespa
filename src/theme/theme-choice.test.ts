@@ -1,0 +1,113 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { readSettingSync } from '@/lib/settings-store';
+import { storedThemeChoice, THEME_CHOICES, type ThemeChoice } from './theme-choice';
+
+jest.mock('@/lib/settings-store', () => ({
+  readSettingSync: jest.fn(),
+  writeSettingSync: jest.fn(),
+  readLanguageSync: jest.fn(() => 'en'),
+}));
+
+const read = readSettingSync as jest.MockedFunction<typeof readSettingSync>;
+
+/**
+ * Six themes in one list, and what must not drift about them.
+ */
+describe('the stored choice', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('offers six, in the order the screen shows them', () => {
+    expect(THEME_CHOICES).toEqual([
+      'system', 'light', 'dark', 'seasonal', 'muharram', 'eid',
+    ]);
+  });
+
+  it('defaults to following the phone', () => {
+    read.mockReturnValue(null);
+    expect(storedThemeChoice()).toBe('system');
+  });
+
+  it.each(THEME_CHOICES)('reads back %s', (choice) => {
+    read.mockReturnValue(choice);
+    expect(storedThemeChoice()).toBe(choice as ThemeChoice);
+  });
+
+  /**
+   * The key is `scheme`, the one the three-way choice already used, so a phone that had
+   * chosen Light or Dark before this keeps it. Renaming the key would have silently
+   * reset every phone to "follow the device" — a small thing, and precisely the kind
+   * nobody would connect to a release.
+   */
+  it('still reads what the old three-way chooser wrote', () => {
+    read.mockReturnValue('dark');
+    expect(storedThemeChoice()).toBe('dark');
+    expect(read).toHaveBeenCalledWith('scheme');
+  });
+
+  it('ignores a value that is not a theme', () => {
+    read.mockReturnValue('mauve');
+    expect(storedThemeChoice()).toBe('system');
+  });
+
+  /**
+   * This runs inside the provider's `useState` initialiser — the first render of the
+   * whole app. Anything thrown here is a white screen on launch with no error visible
+   * to anyone, a fault this project has already shipped once by another route. The
+   * colour of a screen is never worth that.
+   */
+  it('survives storage throwing rather than failing the launch', () => {
+    read.mockImplementation(() => { throw new Error('no storage'); });
+    expect(() => storedThemeChoice()).not.toThrow();
+    expect(storedThemeChoice()).toBe('system');
+  });
+});
+
+/**
+ * The screen is read as source, the way `osm-map-page.test.ts` does, because these are
+ * claims about what it draws rather than about what a function returns.
+ */
+describe('the Appearance screen', () => {
+  const source = readFileSync(
+    join(__dirname, '..', 'app', 'profile', 'theme.tsx'),
+    'utf8',
+  );
+
+  it('draws one row per theme and nothing else', () => {
+    expect(source).toMatch(/THEME_CHOICES\.map/);
+    // The switches are gone. A Switch here would mean the second card came back.
+    expect(source).not.toMatch(/\bSwitch\b/);
+  });
+
+  /**
+   * `theme.following` must interpolate the DEVICE scheme. Reading the resolved one made
+   * the row answer with its own effect: choosing Dark made it say the phone was dark.
+   */
+  it('reports the phone, not its own output, under "Follow my phone"', () => {
+    const row = /t\('theme\.following',\s*\{\s*scheme:\s*t\(`theme\.options\.\$\{(\w+)\}`\)/.exec(source);
+    expect(row).not.toBeNull();
+    expect(row?.[1]).toBe('deviceScheme');
+    expect(source).toMatch(/const deviceScheme = useDeviceScheme\(\)/);
+  });
+
+  /**
+   * Muharram forces dark, so its strip must be built from the dark palette whatever the
+   * reader chose. Built from the current one it came out cream, navy and terracotta on
+   * a light phone, under a line reading "the whole month in black, with green and red".
+   * Only a device showed that.
+   */
+  it('previews a dark-forcing season in dark', () => {
+    expect(source).toContain('SEASONS_FORCING_DARK.includes(season)');
+  });
+
+  /**
+   * Every row carries its colours. Dropping the strip breaks nothing a reader would
+   * notice — the list still draws and the tick still moves — so it is asserted.
+   */
+  it('shows every row the palette it would draw', () => {
+    expect(source).toMatch(/<Swatch/);
+    expect(source).toMatch(/semantic\(/);
+    expect(source).toMatch(/seasonForPreview/);
+  });
+});

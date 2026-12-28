@@ -11,8 +11,7 @@ import * as Updates from 'expo-updates';
 import i18n, { syncDirection, type Language } from '@/i18n';
 import { applyCachedTranslations, refreshTranslations } from '@/i18n/live';
 import { applyPendingUpdate } from '@/lib/apply-update';
-import { SchemeChoiceProvider } from '@/theme/scheme-choice';
-import { SeasonChoiceProvider } from '@/theme/season-choice';
+import { ThemeChoiceProvider } from '@/theme/theme-choice';
 import { LiveLocationProvider } from '@/features/rides/live-location';
 import { restart, storedLanguage } from '@/lib/language';
 import { persistOptions, queryClient } from '@/lib/queryClient';
@@ -304,15 +303,15 @@ function RootLayout() {
       <SafeAreaProvider>
         {/* Outside the navigator, so changing the scheme re-renders every screen at
             once rather than only the one the chooser happens to be sitting on. */}
-        <SchemeChoiceProvider>
+        <ThemeChoiceProvider>
           {/* Inside the scheme provider, because Muharram overrules the scheme and
               the season has to be resolvable before `useScheme` answers. */}
-          <SeasonChoiceProvider>
+          
             <LiveLocationProvider>
               <RootNavigator />
             </LiveLocationProvider>
-          </SeasonChoiceProvider>
-        </SchemeChoiceProvider>
+          
+        </ThemeChoiceProvider>
       </SafeAreaProvider>
     </PersistQueryClientProvider>
   );

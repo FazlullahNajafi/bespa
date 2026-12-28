@@ -1,127 +1,78 @@
+import { seasonOfYear, THEME_SEASONS } from './season';
+import { SEASONS, SEASONS_FORCING_DARK } from './tokens';
+
 /**
- * The season decides what colour the whole app is, from a date and a moon-sighting
- * correction, and it is wrong in ways nobody would report as a bug — an app that turns
- * black a day early for Muharram looks like a decision, not a defect.
+ * What is left of the season logic once the three switches became six choices.
  *
- * Two things in particular are asserted because they are quiet. The offset has to reach
- * the resolver, or the month boundary lands on the arithmetic's day rather than the
- * district's. And an observance a person has not switched on must never appear: the app
- * covers Buddhist villages in Zanskar, and theming their phone for Muharram because the
- * calendar says so would be the app telling them what they observe.
+ * The file this replaces tested a good deal more: that an observance beat a season,
+ * that Muharram beat Eid, that the district's moon-sighting offset moved the start of
+ * Muharram by a day, and that nothing observed anything until its owner said so. None
+ * of that has a place now. A theme is picked by name, so there is no precedence to
+ * resolve, and no date decides whether somebody is mourning — which was the point of
+ * the offset here.
+ *
+ * **The offset itself is not gone**, it simply no longer colours the app: `toHijri` and
+ * `my_hijri_offset` still date the calendar, where being a day out is a mistake a
+ * reader can see. Deleting them because the theme stopped calling them would have
+ * thrown away the part that was load-bearing.
  */
 
-import { fromHijri } from '@/lib/hijri';
-
-import { DEFAULT_SEASON_PREFS, resolveSeason, type SeasonPrefs } from './season';
-import { SEASONS } from './tokens';
-
-const ALL: SeasonPrefs = { seasons: true, muharram: true, eid: true };
-const OFF: SeasonPrefs = { seasons: false, muharram: false, eid: false };
-
-/** A Gregorian date for a Hijri one, so the tests read as the dates they mean. */
-const on = (year: number, month: number, day: number, offset = 0) =>
-  fromHijri({ year, month, day }, offset);
-
 describe('the Gregorian seasons', () => {
-  const cases: [number, string][] = [
-    [0, 'winter'],
-    [1, 'winter'],
-    [2, 'bloom'],
-    [4, 'bloom'],
-    [5, 'summer'],
-    [7, 'summer'],
-    [8, 'base'],
-    [10, 'base'],
-    [11, 'winter'],
-  ];
-
-  it.each(cases)('month index %i is %s', (monthIndex, expected) => {
-    const date = new Date(2027, monthIndex, 15);
-    expect(resolveSeason(date, 0, { ...OFF, seasons: true })).toBe(expected);
+  it('is winter from December to February', () => {
+    expect(seasonOfYear(11)).toBe('winter'); // December
+    expect(seasonOfYear(0)).toBe('winter');
+    expect(seasonOfYear(1)).toBe('winter');
   });
 
-  it('leaves September to November on the base palette', () => {
-    // Suru Dawn is already autumn. Asserted so that adding a fourth season is a
-    // decision someone makes, not something that quietly happens.
-    expect(resolveSeason(new Date(2027, 9, 1), 0, ALL)).toBe('base');
-  });
-});
-
-describe('observances only when they are switched on', () => {
-  it('draws Muharram for the whole month, not only Ashura', () => {
-    for (const day of [1, 10, 20, 29]) {
-      expect(resolveSeason(on(1449, 1, day), 0, ALL)).toBe('muharram');
-    }
+  it('is blossom from March to May, when the orchards flower', () => {
+    expect(seasonOfYear(2)).toBe('bloom');
+    expect(seasonOfYear(4)).toBe('bloom');
   });
 
-  it('leaves Muharram alone for someone who has not asked for it', () => {
-    const ashura = on(1449, 1, 10);
-    expect(resolveSeason(ashura, 0, { ...ALL, muharram: false })).not.toBe('muharram');
+  it('is summer from June to August', () => {
+    expect(seasonOfYear(5)).toBe('summer');
+    expect(seasonOfYear(7)).toBe('summer');
   });
 
-  it('draws both Eids and nothing in between', () => {
-    expect(resolveSeason(on(1449, 10, 1), 0, ALL)).toBe('eid'); // al-Fitr
-    expect(resolveSeason(on(1449, 12, 10), 0, ALL)).toBe('eid'); // al-Adha
-    expect(resolveSeason(on(1449, 10, 8), 0, ALL)).not.toBe('eid');
-    expect(resolveSeason(on(1449, 12, 20), 0, ALL)).not.toBe('eid');
-  });
-
-  it('leaves Eid alone for someone who has not asked for it', () => {
-    expect(resolveSeason(on(1449, 10, 1), 0, { ...ALL, eid: false })).not.toBe('eid');
-  });
-
-  it('is the base palette with everything off, whatever the date', () => {
-    for (const date of [on(1449, 1, 10), on(1449, 10, 1), new Date(2027, 0, 15)]) {
-      expect(resolveSeason(date, 0, OFF)).toBe('base');
-    }
-  });
-});
-
-describe("the district's moon sighting", () => {
   /**
-   * The day Muharram starts moves with the offset. Without this the resolver would read
-   * the arithmetic's calendar and the app would change colour on the wrong evening — the
-   * exact error `my_hijri_offset()` exists to correct, and one everyone in Kargil can see.
+   * Not an oversight. Suru Dawn is already an autumn palette — warm parchment, apricot,
+   * poplar — so a fourth season would be a near-copy of the base, and one more set of
+   * hexes to carry through the contrast floors for no visible gain.
    */
-  it('shifts the start of Muharram by the offset', () => {
-    const firstByTheTable = on(1449, 1, 1);
-    const dayBefore = new Date(firstByTheTable);
-    dayBefore.setDate(dayBefore.getDate() - 1);
-
-    expect(resolveSeason(dayBefore, 0, ALL)).not.toBe('muharram');
-    // Sighted a day early, so that same evening is already Muharram.
-    expect(resolveSeason(dayBefore, -1, ALL)).toBe('muharram');
-  });
-
-  it('can hold Muharram open a day longer at the far edge', () => {
-    // A positive offset means the month was seen later than the table says, so the
-    // Hijri day for a given evening is one lower — the first of Safar by arithmetic is
-    // still Muharram where the moon was sighted late.
-    const safarByTheTable = on(1449, 2, 1);
-    expect(resolveSeason(safarByTheTable, 0, ALL)).not.toBe('muharram');
-    expect(resolveSeason(safarByTheTable, 1, ALL)).toBe('muharram');
-  });
-});
-
-describe('precedence', () => {
-  it('prefers an observance to a season', () => {
-    const ashura = on(1449, 1, 10);
-    // Whatever month of the year it falls in, mourning is not overwritten by blossom.
-    expect(resolveSeason(ashura, 0, ALL)).toBe('muharram');
+  it('leaves September to November on the base palette', () => {
+    expect(seasonOfYear(8)).toBe('base');
+    expect(seasonOfYear(9)).toBe('base');
+    expect(seasonOfYear(10)).toBe('base');
   });
 
   it('only ever returns a season the palette defines', () => {
-    const dates = [new Date(2027, 0, 1), on(1449, 1, 5), on(1449, 10, 2)];
-    for (const date of dates) {
-      expect(SEASONS).toContain(resolveSeason(date, 0, ALL));
+    for (let month = 0; month < 12; month += 1) {
+      expect(SEASONS).toContain(seasonOfYear(month));
     }
   });
 });
 
-describe('the defaults', () => {
-  it('shows the seasons and asks before observing anything', () => {
-    expect(DEFAULT_SEASON_PREFS.seasons).toBe(true);
-    expect(DEFAULT_SEASON_PREFS.muharram).toBe(false);
-    expect(DEFAULT_SEASON_PREFS.eid).toBe(false);
+describe('what each choice means', () => {
+  it('leaves light, dark and the phone on the base palette', () => {
+    expect(THEME_SEASONS.system).toBeNull();
+    expect(THEME_SEASONS.light).toBeNull();
+    expect(THEME_SEASONS.dark).toBeNull();
+  });
+
+  /**
+   * `seasonal` is the calendar and the calendar alone. It must never reach for Muharram
+   * or Eid: the app covers four districts and Zanskar is largely Buddhist, so deciding
+   * from the date that somebody mourns or celebrates would be a guess about their faith
+   * made by software. The two observances are chosen by name, by the person who keeps
+   * them — which is the same decision the three switches encoded, carried over.
+   */
+  it('keeps the observances out of the calendar choice', () => {
+    expect(THEME_SEASONS.seasonal).toBe('calendar');
+    expect(THEME_SEASONS.muharram).toBe('muharram');
+    expect(THEME_SEASONS.eid).toBe('eid');
+  });
+
+  it('still forces dark for Muharram and nothing else', () => {
+    expect(SEASONS_FORCING_DARK).toEqual(['muharram']);
   });
 });

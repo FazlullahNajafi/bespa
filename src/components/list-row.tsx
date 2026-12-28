@@ -18,6 +18,12 @@ type Props = {
   subtitle?: string;
   /** Leading slot — an `Icon`, `Avatar`, or a number. Decorative; label the row instead. */
   leading?: ReactNode;
+  /**
+   * Shown at the end of the row, before the tick. For something that illustrates the
+   * row rather than labels it — the Appearance screen's strip of a theme's colours.
+   * `meta` is for a word; this is for anything else.
+   */
+  trailing?: ReactNode;
   /** Trailing text, e.g. a count or a time. */
   meta?: string;
   onPress?: () => void;
@@ -47,6 +53,7 @@ export function ListRow({
   titleStyle,
   subtitle,
   leading,
+  trailing,
   meta,
   onPress,
   selected = false,
@@ -100,6 +107,8 @@ export function ListRow({
           </Text>
         ) : null}
       </View>
+
+      {trailing}
 
       {meta ? (
         <Text style={[type.caption, { color: colors.textSecondary }]} numberOfLines={1}>
