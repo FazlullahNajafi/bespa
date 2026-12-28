@@ -166,7 +166,9 @@ scaling are far easier to guarantee when we own the primitives.
 | File | What it is |
 |---|---|
 | `theme/tokens.ts` | The design system: Suru Dawn (light) and Twilight (dark), with every deviation documented as the contrast failure that forced it. Screens use the semantic aliases, never raw palette entries. `textFaint` is below the body floor by design. |
-| `theme/use-scheme.ts` | Normalises React Native's `'unspecified'` and `null` to light, once, so `Scheme` stays a closed two-value union. |
+| `theme/use-scheme.ts` | Normalises React Native's `'unspecified'` and `null` to light, once, so `Scheme` stays a closed two-value union. Resolves the chosen theme against the device, and lets Muharram overrule both. |
+| `theme/theme-choice.tsx` | The one theme choice and the palette it resolves to. Six options — follow the phone, light, dark, seasonal, Muharram, Eid — where there were three rows and three switches. Stored under the key the three-way chooser used, so a phone keeps what it picked. |
+| `theme/season.ts` | Which months are which season, and what each choice means. `seasonal` is the calendar alone and never reaches for an observance: four districts, Zanskar largely Buddhist, and a date is not evidence of anyone's faith. |
 | `i18n/index.ts` | i18next with `en` complete, `ur` and `bft` declared, and `I18nManager` RTL wired from day one — it needs an app reload, so the prompt had to exist before forty screens did. |
 | `i18n/en.json` | Every string, including the `errors.*` keys `errors.ts` resolves to. |
 | `store/session.ts` | Zustand. Holds the session and a `ready` flag that stays false until SecureStore has been read, which is what stops a cold start flashing the sign-in screen. |
