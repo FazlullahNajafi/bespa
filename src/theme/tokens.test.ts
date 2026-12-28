@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 /**
  * The type scale changes shape with the script, and two of those changes look like
  * mistakes to anyone reading the file later.
@@ -48,11 +51,105 @@ describe('the type scale follows the script', () => {
     expect(type.caption.letterSpacing).toBe(0.2);
   });
 
-  it('names no family for Urdu, so Android can fall back per glyph', () => {
+  it('sets Urdu in Nastaliq', () => {
     const { type, fontFamily } = scaleFor('arabic');
-    expect(fontFamily.regular).toBeUndefined();
+    expect(fontFamily.regular).toBe('NotoNastaliqUrdu');
     for (const step of Object.values(type)) {
-      expect(step.fontFamily).toBeUndefined();
+      expect(step.fontFamily).toBe('NotoNastaliqUrdu');
+    }
+  });
+
+  /**
+   * The assertion this file exists for.
+   *
+   * Nastaliq was bundled once and pulled out again, because the release of the day had
+   * Arabic and digits and not one Latin letter — and a village's `name_en`, a plate, a
+   * phone number and the word "Bespa" are Latin on an Urdu screen for ever. Naming a
+   * family that cannot draw them is tofu that no amount of translation fixes.
+   *
+   * So the FONT FILE is checked, not the token. Someone swapping in another Nastaliq,
+   * or a subset built to save a megabyte, would reintroduce exactly that bug, and
+   * nothing else here would notice: the token still reads 'NotoNastaliqUrdu', the app
+   * still builds, and the damage only shows on a phone set to Urdu.
+   *
+   * Glyph ids are resolved through the cmap's deltas rather than read off the segment
+   * ranges, because a format-4 segment can span codepoints it maps to nothing — the
+   * naive scan reports full coverage for a font that draws none of it.
+   */
+  it('and the bundled face can actually draw Latin, which is why that is safe', () => {
+    const file = readFileSync(
+      join(__dirname, '..', '..', 'assets', 'fonts', 'NotoNastaliqUrdu-Regular.ttf'),
+    );
+
+    // Locate `cmap`, then its first format-4 subtable.
+    const tables = file.readUInt16BE(4);
+    let cmap = -1;
+    for (let i = 0; i < tables; i += 1) {
+      const rec = 12 + 16 * i;
+      if (file.toString('latin1', rec, rec + 4) === 'cmap') cmap = file.readUInt32BE(rec + 8);
+    }
+    expect(cmap).toBeGreaterThan(0);
+
+    let sub = -1;
+    const subtables = file.readUInt16BE(cmap + 2);
+    for (let i = 0; i < subtables; i += 1) {
+      const off = cmap + file.readUInt32BE(cmap + 4 + 8 * i + 4);
+      if (file.readUInt16BE(off) === 4) { sub = off; break; }
+    }
+    expect(sub).toBeGreaterThan(0);
+
+    const segX2 = file.readUInt16BE(sub + 6);
+    const segs = segX2 / 2;
+    const endAt = sub + 14;
+    const startAt = endAt + segX2 + 2;
+    const deltaAt = startAt + segX2;
+    const rangeAt = deltaAt + segX2;
+
+    const glyphFor = (code: number): number => {
+      for (let i = 0; i < segs; i += 1) {
+        if (file.readUInt16BE(endAt + 2 * i) < code) continue;
+        if (file.readUInt16BE(startAt + 2 * i) > code) return 0;
+        const range = file.readUInt16BE(rangeAt + 2 * i);
+        if (range === 0) {
+          return (code + file.readInt16BE(deltaAt + 2 * i)) & 0xffff;
+        }
+        const at = rangeAt + 2 * i + range + 2 * (code - file.readUInt16BE(startAt + 2 * i));
+        const g = file.readUInt16BE(at);
+        return g === 0 ? 0 : (g + file.readInt16BE(deltaAt + 2 * i)) & 0xffff;
+      }
+      return 0;
+    };
+
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    const undrawn = [...letters].filter((c) => glyphFor(c.charCodeAt(0)) === 0);
+    expect(undrawn).toEqual([]);
+
+    // Digits too: a phone number and a bus plate are both of these.
+    const noDigit = [...'0123456789'].filter((c) => glyphFor(c.charCodeAt(0)) === 0);
+    expect(noDigit).toEqual([]);
+
+    // And the thing it is actually for.
+    const noUrdu = [...'\u0627\u0628\u067e\u062a\u0679\u062c\u0686\u062f\u0691\u06a9\u06af\u06ba\u06c1\u06cc\u06d2'].filter(
+      (c) => glyphFor(c.charCodeAt(0)) === 0,
+    );
+    expect(noUrdu).toEqual([]);
+  });
+
+  /**
+   * Nastaliq descends steeply and diagonally, a word hanging down and to the left
+   * across the line below. Its own metrics are 1904 up and 596 down on a 1000 unit em,
+   * so 2.5 em IS the face's natural line box rather than generosity. At Latin's 1.4 the
+   * tails were cut off, and a reader cannot tell a clipped letter from a different one.
+   */
+  it('gives Nastaliq the line height its own metrics ask for', () => {
+    const { type } = scaleFor('arabic');
+    const { type: latin } = scaleFor('latin');
+    for (const [name, step] of Object.entries(type)) {
+      const ratio = (step.lineHeight as number) / (step.fontSize as number);
+      expect(ratio).toBeGreaterThanOrEqual(2.4);
+      expect(latin[name as keyof typeof latin].lineHeight).toBeLessThan(
+        step.lineHeight as number,
+      );
     }
   });
 

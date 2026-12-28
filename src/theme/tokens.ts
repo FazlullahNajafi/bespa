@@ -361,28 +361,36 @@ const FACES = {
     bold: 'DMSans-Bold',
   },
   /**
-   * **Urdu names no family at all, deliberately.** Noto Nastaliq Urdu was bundled for
-   * this and then removed, because it contains Arabic and digits and **not one Latin
-   * letter** — 0 of 52 checked against its cmap. Naming it would turn every Latin
-   * character in the app into tofu: not only the 672 strings that fall back to English
-   * while `ur.json` fills up, but permanently, because a village's `name_en`, a
-   * registration plate, a phone number and the word "Bespa" are Latin on an Urdu screen
-   * for ever.
+   * **Urdu is set in Nastaliq, which it had to go without until now.**
    *
-   * With no family named, Android resolves the glyph through its own fallback chain and
-   * draws Urdu in the system Naskh and Latin in the system sans, in one run of text,
-   * correctly. That is the thing a bundled face cannot do here, and React Native offers
-   * no way to name a chain.
+   * Noto Nastaliq Urdu was bundled for this once and removed again, because the release
+   * of the day carried Arabic and digits and **not one Latin letter** — 0 of 52 against
+   * its cmap. Naming it then would have drawn tofu for every Latin character on an Urdu
+   * screen, and permanently: a village's `name_en`, a registration plate, a phone
+   * number and the word "Bespa" are Latin on an Urdu screen for ever, quite apart from
+   * the strings still falling back to English. So Urdu named no family, Android
+   * resolved each glyph through its own chain, and Urdu was read in the system Naskh.
    *
-   * It also makes `fontWeight` work properly again, which is why the weights below are
-   * no longer paired with a face: the rule about naming the real file applies to a
-   * bundled family, and this is the one place there isn't one.
+   * **That is no longer true of the font.** Version 3.009 carries all 52 Latin letters
+   * and all ten digits as real outlines — checked by resolving the glyph ids and their
+   * bounding boxes, not by reading a coverage table, because this is the claim the
+   * whole decision rested on and a cmap range can span codepoints it maps to nothing.
+   * One face draws both scripts correctly, so the fallback chain is not needed and
+   * Nastaliq can simply be named.
+   *
+   * One weight, not four. The file is the variable font: instancing static weights from
+   * it came out LARGER (1,009 KB each against 674), because the size is thousands of
+   * contextual ligature glyphs that neither instancing nor subsetting can drop while
+   * the Arabic range stays. Android draws its default instance, so `fontWeight` does
+   * nothing here — which is ordinary for Nastaliq, a calligraphic style rarely set in
+   * more than one weight, and the scale still separates a heading from body text by
+   * size.
    */
   arabic: {
-    regular: undefined,
-    medium: undefined,
-    semibold: undefined,
-    bold: undefined,
+    regular: 'NotoNastaliqUrdu',
+    medium: 'NotoNastaliqUrdu',
+    semibold: 'NotoNastaliqUrdu',
+    bold: 'NotoNastaliqUrdu',
   },
   /**
    * Purgi in Latin letters, in italics — the same alphabet as English, so without the
@@ -452,7 +460,12 @@ const LINE_HEIGHT: Record<typeof SCRIPT, number | null> = {
   latin: null,
   // Italics are the same metrics as upright: the slant costs no vertical room.
   latinItalic: null,
-  arabic: 1.6,
+  // 2.5, which looks extravagant beside Latin's 1.4 and is simply what the face asks
+  // for: its own metrics are 1904 up and 596 down on a 1000 unit em, so a line box of
+  // 2.5 em is the font's natural one. Nastaliq descends steeply and diagonally — a
+  // word hangs down and to the left across the line below it — and at 1.6 the tails
+  // were clipped. A reader cannot tell a clipped letter from a different one.
+  arabic: 2.5,
   tibetan: 1.7,
 };
 

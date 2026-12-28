@@ -202,17 +202,29 @@ reading, or which strings are still falling back. Slanting only the translated s
 would report progress — useful to a translator, noise to a villager — and would need a
 Text primitive in place of the raw `type.*` styles across 59 files.
 
-**Urdu names no font family at all, and that is the fix rather than a gap.** Noto Nastaliq
-Urdu was bundled for it and removed: its cmap has Arabic and digits and **0 of 52 Latin
-letters**, so naming it draws tofu for every `name_en`, plate and phone number on an Urdu
-screen, for ever. With no family named, Android resolves per glyph and renders Urdu and
-Latin correctly in one run — which no single bundled face can do and RN cannot be told to
-chain. The cost is system Naskh rather than Nastaliq; true Nastaliq needs a per-string
-Text primitive. `bft-Tibt` still has no face and falls back to DM Sans, which draws tofu
-for Tibetan — naming an unregistered family would make the text vanish instead, which is
-harder to notice. `src/theme/tokens.test.ts` asserts all of it, because every one of these
-looks like a bug to the next reader. `docs/translating-the-app.md` is the translator's
-half.
+**Urdu is set in Nastaliq, and the reason it was not is no longer true.** Noto Nastaliq
+Urdu was bundled for it once and removed: the release of the day had Arabic and digits
+and **0 of 52 Latin letters**, so naming it drew tofu for every `name_en`, plate and
+phone number on an Urdu screen, for ever. Version 3.009 carries all 52 and all ten
+digits as real outlines, so one face draws both scripts and the family can simply be
+named. That was checked by resolving glyph ids and their bounding boxes, not by reading
+a coverage table — a format-4 cmap segment can span codepoints it maps to nothing, and
+the naive scan reports full coverage for a font that draws none of it.
+`src/theme/tokens.test.ts` re-does that check **against the bundled file** on every run,
+because swapping in another Nastaliq or a subset built to save a megabyte would bring
+the bug back with the token still reading correctly and nothing else noticing.
+
+The file is the **variable** font, one weight. Instancing statics from it came out
+*larger* — 1,009 KB each against 674 — because the bulk is thousands of contextual
+ligature glyphs that neither instancing nor subsetting can drop while the Arabic range
+stays. Android draws the default instance, so `fontWeight` does nothing for Urdu;
+Nastaliq is rarely set in more than one weight and the scale separates headings by size.
+Urdu's line height is **2.5**, which is the face's own metrics (1904 up, 596 down on a
+1000 unit em) rather than generosity: Nastaliq descends steeply and diagonally and at
+Latin's 1.4 the tails are clipped. `bft-Tibt` still has no face and falls back to DM
+Sans, which draws tofu for Tibetan — naming an unregistered family would make the text
+vanish instead, which is harder to notice. `docs/translating-the-app.md` is the
+translator's half.
 
 ### EAS builds and updates
 

@@ -291,6 +291,15 @@ function RootLayout() {
     // would add 120 KB to say something the slant already says.
     'DMSans-Italic': require('../../assets/fonts/DMSans-Italic.ttf'),
     'DMSans-SemiBoldItalic': require('../../assets/fonts/DMSans-SemiBoldItalic.ttf'),
+
+    // Urdu, in Nastaliq, which is how Urdu is read here — Naskh is what a phone falls
+    // back to, not what anyone chooses. One face, and the variable file rather than a
+    // static instance: instancing it came out LARGER (1,009 KB against 674), because
+    // the bulk is thousands of contextual ligature glyphs that no instancing or
+    // subsetting can drop while the Arabic range stays. Android renders its default
+    // instance, so there is no second weight; Nastaliq is rarely set with one anyway,
+    // and the scale separates headings by size.
+    'NotoNastaliqUrdu': require('../../assets/fonts/NotoNastaliqUrdu-Regular.ttf'),
   });
 
   // Hold behind the splash rather than render in a fallback face and reflow. A load
