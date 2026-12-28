@@ -1,4 +1,4 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { BackLink } from '@/components/back-link';
@@ -76,7 +76,12 @@ const PREVIEWS_OF: Record<keyof SeasonPrefs, readonly Season[]> = {
  * card, which on a sunlit screen at 3,000 m is no edge at all — and a swatch nobody can
  * see is worse than none, because it claims to be showing something.
  */
-function Swatch({ season, scheme, label }: { season: Season; scheme: 'light' | 'dark'; label: string }) {
+function Swatch({
+  season, scheme, label, on, onPress,
+}: {
+  season: Season; scheme: 'light' | 'dark'; label: string;
+  on: boolean; onPress: () => void;
+}) {
   // A season that forces dark is previewed dark whatever the reader has chosen. Drawn in
   // the current scheme instead, Muharram's strip came out cream, navy and terracotta on
   // a light phone — directly under a line that reads "the whole month in black, with
@@ -84,11 +89,21 @@ function Swatch({ season, scheme, label }: { season: Season; scheme: 'light' | '
   // preview, and this was invisible until it was on a screen.
   const c = semantic(SEASONS_FORCING_DARK.includes(season) ? 'dark' : scheme, season);
   return (
-    <View style={styles.swatch} accessible accessibilityLabel={label}>
+    <Pressable
+      onPress={onPress}
+      style={[styles.swatch, on && styles.swatchOn]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={label}
+      // 44pt is the floor everywhere else; a 14pt strip meets it through the padding
+      // its row already has, and growing the strip itself would make four chips read
+      // as four buttons.
+      hitSlop={12}
+    >
       {[c.background, c.surfaceAlt, c.primary, c.accent].map((hex, i) => (
         <View key={i} style={[styles.chip, { backgroundColor: hex }]} />
       ))}
-    </View>
+    </Pressable>
   );
 }
 
@@ -97,7 +112,7 @@ export default function ThemeScreen() {
   const colors = useColors();
   const deviceScheme = useDeviceScheme();
   const { choice, setChoice } = useSchemeChoice();
-  const { prefs, setPrefs } = useSeasonChoice();
+  const { prefs, setPrefs, preview, setPreview } = useSeasonChoice();
   const season = useSeason();
   // The RESOLVED scheme, not the choice: a swatch has to be drawn in the light or dark
   // the reader is actually in, or winter's dark navy is previewed as its light blue.
@@ -158,9 +173,17 @@ export default function ThemeScreen() {
               </Text>
               <View style={styles.swatches}>
                 {PREVIEWS_OF[key].map((s) => (
-                  <Swatch key={s} season={s} scheme={scheme} label={t('theme.seasonal.preview', {
-                    season: t(`theme.seasonal.names.${s}`),
-                  })} />
+                  <Swatch
+                    key={s}
+                    season={s}
+                    scheme={scheme}
+                    on={preview === s}
+                    onPress={() => setPreview(preview === s ? null : s)}
+                    label={t(
+                      preview === s ? 'theme.seasonal.stopPreview' : 'theme.seasonal.tryIt',
+                      { season: t(`theme.seasonal.names.${s}`) },
+                    )}
+                  />
                 ))}
               </View>
             </View>
@@ -173,6 +196,21 @@ export default function ThemeScreen() {
           </View>
         ))}
       </Card>
+
+      {preview && (
+        <Pressable
+          onPress={() => setPreview(null)}
+          style={[styles.previewBar, { backgroundColor: colors.primary }]}
+          accessibilityRole="button"
+        >
+          <Icon name="spark" size={16} color={colors.onPrimary} />
+          <Text style={[type.caption, styles.grow, { color: colors.onPrimary }]}>
+            {t('theme.seasonal.previewing', {
+              season: t(`theme.seasonal.names.${preview}`),
+            })}
+          </Text>
+        </Pressable>
+      )}
 
       <View style={styles.footnote}>
         <Icon name="sun" size={14} color={colors.textSecondary} />
@@ -208,4 +246,14 @@ const styles = StyleSheet.create({
     borderColor: '#8A8A8A',
   },
   chip: { width: 14, height: 14 },
+  swatchOn: { borderColor: '#111', borderWidth: 2 },
+  previewBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: 999,
+    minHeight: 44,
+  },
 });

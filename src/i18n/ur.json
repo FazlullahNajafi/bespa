@@ -996,7 +996,10 @@
         "summer": "گرمی",
         "muharram": "محرم",
         "eid": "عید"
-      }
+      },
+      "tryIt": "{{season}} دیکھیں",
+      "stopPreview": "{{season}} دکھانا بند کریں",
+      "previewing": "{{season}} دکھایا جا رہا ہے۔ روکنے کے لیے دبائیں۔"
     }
   }
 }

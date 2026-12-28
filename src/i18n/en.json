@@ -997,7 +997,10 @@
         "summer": "Summer",
         "muharram": "Muharram",
         "eid": "Eid"
-      }
+      },
+      "tryIt": "See {{season}}",
+      "stopPreview": "Stop showing {{season}}",
+      "previewing": "Showing {{season}}. Tap to stop."
     }
   }
 }

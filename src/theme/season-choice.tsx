@@ -55,14 +55,19 @@ export function storedSeasonPrefs(): SeasonPrefs {
 type Contract = {
   prefs: SeasonPrefs;
   setPrefs: (next: SeasonPrefs) => void;
-  /** What to draw right now. */
+  /** What to draw right now — the preview, when one is being held. */
   season: Season;
+  /** A season being looked at rather than lived in, or null. Never persisted. */
+  preview: Season | null;
+  setPreview: (next: Season | null) => void;
 };
 
 const SeasonContext = createContext<Contract>({
   prefs: DEFAULT_SEASON_PREFS,
   setPrefs: () => {},
   season: 'base',
+  preview: null,
+  setPreview: () => {},
 });
 
 /**
@@ -77,6 +82,21 @@ const SeasonContext = createContext<Contract>({
  */
 export function SeasonChoiceProvider({ children }: { children: ReactNode }) {
   const [prefs, set] = useState<SeasonPrefs>(storedSeasonPrefs);
+
+  /**
+   * A season being looked at rather than lived in.
+   *
+   * Muharram is one month a year and Eid is six days, so for the other 329 the two
+   * switches change nothing a reader can see, and there is no honest way to answer
+   * "what will this look like?" — not for a villager deciding whether to turn it on,
+   * and not for anyone testing it. Tapping a strip on the Appearance screen puts that
+   * palette on the whole app until it is tapped again or the screen is left.
+   *
+   * Deliberately NOT persisted. A preview that survived a relaunch would be
+   * indistinguishable from the app having decided it is Muharram, and the way out of
+   * it would be a mystery.
+   */
+  const [preview, setPreview] = useState<Season | null>(null);
 
   const setPrefs = useCallback((next: SeasonPrefs) => {
     writeSettingSync(KEY, JSON.stringify(next)); // written first — survives a crash
@@ -93,7 +113,10 @@ export function SeasonChoiceProvider({ children }: { children: ReactNode }) {
     [now, offset.data, prefs],
   );
 
-  const value = useMemo(() => ({ prefs, setPrefs, season }), [prefs, setPrefs, season]);
+  const value = useMemo(
+    () => ({ prefs, setPrefs, season: preview ?? season, preview, setPreview }),
+    [prefs, setPrefs, season, preview],
+  );
   return <SeasonContext.Provider value={value}>{children}</SeasonContext.Provider>;
 }
 

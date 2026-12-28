@@ -9,6 +9,7 @@ import * as Updates from 'expo-updates';
 
 // Side-effect import: initialises i18next before any screen calls useTranslation().
 import i18n, { syncDirection, type Language } from '@/i18n';
+import { applyCachedTranslations, refreshTranslations } from '@/i18n/live';
 import { applyPendingUpdate } from '@/lib/apply-update';
 import { SchemeChoiceProvider } from '@/theme/scheme-choice';
 import { SeasonChoiceProvider } from '@/theme/season-choice';
@@ -149,6 +150,21 @@ function RootNavigator() {
   // makes the already-configured `refetchOnReconnect` actually fire) and wakes the
   // outbox. Started here rather than at module load so it is torn down with the tree.
   useEffect(() => startConnectivityWatch(), []);
+
+  /**
+   * Translations a translator in Kargil typed on the website, laid over the bundled
+   * strings (`i18n/live.ts`).
+   *
+   * Cache first and then the network, in that order and not the other way round: a
+   * villager on the edge of a valley should not watch English while a request decides
+   * whether it will finish, and one opening the app with no signal should still get
+   * the phrases that arrived last week. Every failure here leaves the bundled strings
+   * exactly as they are.
+   */
+  useEffect(() => {
+    applyCachedTranslations(i18n.language as Language);
+    void refreshTranslations(i18n.language as Language);
+  }, []);
 
   // Drains at start and on every reconnect, so work queued offline leaves without the
   // user having to revisit the screen that created it.

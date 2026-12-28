@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
   graphql_public: {
     Tables: {
       [_ in never]: never
@@ -44,6 +49,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           geo_unit_id: string
           granted_at?: string
@@ -113,6 +119,7 @@ export type Database = {
           trip_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -176,6 +183,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           council: string
           councillor_name?: string | null
@@ -212,6 +220,7 @@ export type Database = {
           geo_unit_id: string
           halqa_id: string | null
         }
+        ComputedFields: never
         Insert: {
           constituency_id: string
           geo_unit_id: string
@@ -253,6 +262,7 @@ export type Database = {
           subject_id: string
           viewer_id: string
         }
+        ComputedFields: never
         Insert: {
           accessed_at?: string
           id?: number
@@ -306,6 +316,7 @@ export type Database = {
           platform: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expo_token: string
@@ -350,6 +361,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failure?: string | null
@@ -398,6 +410,7 @@ export type Database = {
             | Database["public"]["Enums"]["doc_verification_source"]
             | null
         }
+        ComputedFields: never
         Insert: {
           issuer_meta?: Json | null
           kind: Database["public"]["Enums"]["driver_doc_kind"]
@@ -472,6 +485,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["event_category"]
           created_at?: string
@@ -541,6 +555,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           banner_position?: number | null
           caption?: string | null
@@ -625,6 +640,7 @@ export type Database = {
           slug: string
           type: Database["public"]["Enums"]["geo_type"]
         }
+        ComputedFields: never
         Insert: {
           centroid?: unknown
           created_at?: string
@@ -669,6 +685,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["halqa_kind"]
           name: string
         }
+        ComputedFields: never
         Insert: {
           constituency_id: string
           created_at?: string
@@ -702,6 +719,7 @@ export type Database = {
           set_at: string
           set_by: string | null
         }
+        ComputedFields: never
         Insert: {
           geo_unit_id: string
           id?: string
@@ -750,6 +768,7 @@ export type Database = {
           set_at: string
           set_by: string | null
         }
+        ComputedFields: never
         Insert: {
           geo_unit_id: string
           note?: string | null
@@ -797,6 +816,7 @@ export type Database = {
           people: number
           pickup_note: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -857,6 +877,7 @@ export type Database = {
           vehicle_id: string
           went_live_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_phone?: string | null
           driver_id: string
@@ -927,6 +948,7 @@ export type Database = {
           key: string
           label: string
         }
+        ComputedFields: never
         Insert: {
           disclaimer?: string | null
           enabled?: boolean
@@ -963,6 +985,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           category?: Database["public"]["Enums"]["notice_category"]
@@ -1043,6 +1066,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1103,6 +1127,7 @@ export type Database = {
           timings: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["place_category"]
           created_at?: string
@@ -1110,8 +1135,8 @@ export type Database = {
           geo_path: unknown
           geo_unit_id: string
           id?: string
-          lat?: number | null
-          lon?: number | null
+          lat?: never
+          lon?: never
           name_bft?: string | null
           name_en: string
           phone?: string | null
@@ -1132,8 +1157,8 @@ export type Database = {
           geo_path?: unknown
           geo_unit_id?: string
           id?: string
-          lat?: number | null
-          lon?: number | null
+          lat?: never
+          lon?: never
           name_bft?: string | null
           name_en?: string
           phone?: string | null
@@ -1193,6 +1218,7 @@ export type Database = {
           show_phone: Database["public"]["Enums"]["visibility"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           in_directory?: boolean
           show_avatar?: Database["public"]["Enums"]["visibility"]
@@ -1231,6 +1257,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           phone?: string | null
           phone_verified?: boolean
@@ -1279,6 +1306,7 @@ export type Database = {
           village_changed_at: string | null
           village_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           avatar_preset?: string | null
@@ -1332,6 +1360,78 @@ export type Database = {
           },
         ]
       }
+      translation_keys: {
+        Row: {
+          english: string
+          key: string
+          note: string | null
+          placeholders: string[]
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          english: string
+          key: string
+          note?: string | null
+          placeholders?: string[]
+          synced_at?: string
+        }
+        Update: {
+          english?: string
+          key?: string
+          note?: string | null
+          placeholders?: string[]
+          synced_at?: string
+        }
+        Relationships: []
+      }
+      translations: {
+        Row: {
+          key: string
+          locale: string
+          text: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          locale: string
+          text: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          key?: string
+          locale?: string
+          text?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "translations_key_fkey"
+            columns: ["key"]
+            isOneToOne: false
+            referencedRelation: "translation_keys"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "translations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "directory_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "translations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_seats: {
         Row: {
           booking_id: string | null
@@ -1341,6 +1441,7 @@ export type Database = {
           status: Database["public"]["Enums"]["seat_status"]
           trip_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           held_by?: string | null
@@ -1401,6 +1502,7 @@ export type Database = {
           updated_at: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           class?: Database["public"]["Enums"]["trip_class"]
@@ -1472,6 +1574,7 @@ export type Database = {
           seats: number
           type: Database["public"]["Enums"]["vehicle_type"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1513,6 +1616,7 @@ export type Database = {
           to_village: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           from_village?: string | null
@@ -1573,6 +1677,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1635,6 +1740,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           cover_path?: string | null
           description?: string | null
@@ -1688,6 +1794,7 @@ export type Database = {
           value: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           geo_path: unknown
           geo_unit_id: string
@@ -1747,6 +1854,7 @@ export type Database = {
           roles: Database["public"]["Enums"]["user_role"][] | null
           village_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "profiles_panchayat_id_fkey"
@@ -1766,7 +1874,106 @@ export type Database = {
       }
     }
     Functions: {
+      admin_find_people: {
+        Args: { q: string }
+        Returns: {
+          email: string
+          full_name: string
+          grants: number
+          id: string
+          roles: Database["public"]["Enums"]["user_role"][]
+          village: string
+        }[]
+      }
+      admin_grant_role: {
+        Args: {
+          note?: string
+          r: Database["public"]["Enums"]["user_role"]
+          target: string
+          unit: string
+        }
+        Returns: string
+      }
+      admin_list_grants: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          granted_at: string
+          granted_by_name: string
+          id: string
+          note: string
+          role: Database["public"]["Enums"]["user_role"]
+          unit_id: string
+          unit_name: string
+          unit_type: string
+          user_id: string
+          village: string
+        }[]
+      }
+      admin_list_translations: {
+        Args: { loc: string; missing_only?: boolean; q?: string }
+        Returns: {
+          english: string
+          key: string
+          note: string
+          placeholders: string[]
+          text: string
+          updated_at: string
+          updated_by_name: string
+        }[]
+      }
+      admin_list_units: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name_en: string
+          path: string
+          type: string
+        }[]
+      }
+      admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admins: number
+          drivers: number
+          live_now: number
+          notices: number
+          pending_photos: number
+          pending_places: number
+          people: number
+          villages: number
+        }[]
+      }
+      admin_pending_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: string
+          kind: string
+          label: string
+          storage_path: string
+          submitted_by_name: string
+          village: string
+        }[]
+      }
+      admin_revoke_grant: { Args: { grant_id: string }; Returns: boolean }
+      admin_set_translation: {
+        Args: { k: string; loc: string; phrase?: string }
+        Returns: boolean
+      }
+      admin_translation_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          done: number
+          locale: string
+          total: number
+        }[]
+      }
       admins_geo: { Args: { unit: string }; Returns: boolean }
+      assert_super_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       book_seats: {
         Args: {
           phone?: string
@@ -1811,7 +2018,7 @@ export type Database = {
         Returns: undefined
       }
       driver_review_queue: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           full_name: string
           kind: Database["public"]["Enums"]["driver_doc_kind"]
@@ -1897,10 +2104,10 @@ export type Database = {
         }
         Returns: string
       }
-      is_phone_verified: { Args: never; Returns: boolean }
+      is_phone_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_verified_driver: { Args: { uid?: string }; Returns: boolean }
       live_board: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           accuracy_m: number
           claimed: number
@@ -1922,9 +2129,12 @@ export type Database = {
           went_live_at: string
         }[]
       }
-      mark_driver_docs_asked: { Args: never; Returns: undefined }
+      mark_driver_docs_asked: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       my_admin_units: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           name_en: string
@@ -1933,7 +2143,7 @@ export type Database = {
         }[]
       }
       my_constituency: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           council: string
           councillor_name: string
@@ -1947,9 +2157,9 @@ export type Database = {
           source: string
         }[]
       }
-      my_hijri_offset: { Args: never; Returns: number }
+      my_hijri_offset: { Args: Record<PropertyKey, never>; Returns: number }
       my_live_defaults: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           last_fare: number
           last_from: string
@@ -1959,10 +2169,10 @@ export type Database = {
           recent_stands: string[]
         }[]
       }
-      my_village: { Args: never; Returns: string }
-      my_village_path: { Args: never; Returns: unknown }
+      my_village: { Args: Record<PropertyKey, never>; Returns: string }
+      my_village_path: { Args: Record<PropertyKey, never>; Returns: unknown }
       my_weather_point: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           exact: boolean
           lat: number
@@ -2060,8 +2270,8 @@ export type Database = {
         Args: { approve: boolean; place_id: string; reason?: string }
         Returns: undefined
       }
-      reviews_drivers: { Args: never; Returns: boolean }
-      ride_hold_minutes: { Args: never; Returns: string }
+      reviews_drivers: { Args: Record<PropertyKey, never>; Returns: boolean }
+      ride_hold_minutes: { Args: Record<PropertyKey, never>; Returns: string }
       save_vehicle: {
         Args: {
           registration?: string
@@ -2159,6 +2369,7 @@ export type Database = {
         }
         Returns: string
       }
+      sync_translation_keys: { Args: { rows: Json }; Returns: number }
       update_village_contact: {
         Args: {
           p_designation: string
@@ -2280,12 +2491,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2309,11 +2520,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2334,11 +2545,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2359,11 +2570,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2376,11 +2587,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2482,4 +2693,3 @@ export const Constants = {
     },
   },
 } as const
-
