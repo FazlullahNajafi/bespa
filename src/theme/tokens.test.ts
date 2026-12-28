@@ -104,3 +104,45 @@ describe('the type scale follows the script', () => {
     expect(type.body.lineHeight).toBeGreaterThan(24);
   });
 });
+
+
+/**
+ * Muharram forces the dark scheme, so the Appearance screen's preview strip for it must
+ * be built from the dark palette whatever the reader chose. Built from the current one
+ * it came out cream, navy and terracotta on a light phone, directly beneath a line
+ * reading "the whole month in black, with green and red". Only a device showed it.
+ *
+ * Loaded the way the scale tests load it: `tokens` reaches `@/i18n`, which calls
+ * `readLanguageSync` at import, so a plain static import drags the real settings store
+ * into a suite that has mocked it.
+ */
+describe('a season that forces dark', () => {
+  function tokens() {
+    let mod: typeof import('./tokens');
+    jest.isolateModules(() => {
+      jest.doMock('@/i18n', () => ({ currentFaces: () => 'latin' }));
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      mod = require('./tokens');
+    });
+    return mod!;
+  }
+
+  afterEach(() => jest.resetModules());
+
+  it('is muharram, and its two schemes really do differ', () => {
+    const { SEASONS_FORCING_DARK, semantic } = tokens();
+    expect(SEASONS_FORCING_DARK).toContain('muharram');
+    // If these ever matched, the preview bug would be invisible rather than fixed.
+    expect(semantic('dark', 'muharram').background).not.toBe(
+      semantic('light', 'muharram').background,
+    );
+  });
+
+  it('is black-led in dark, which is what the hint promises', () => {
+    const { semantic } = tokens();
+    const hex = semantic('dark', 'muharram').background;
+    const n = parseInt(hex.slice(1), 16);
+    const mean = (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3;
+    expect(mean).toBeLessThan(40);
+  });
+});

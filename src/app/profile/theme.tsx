@@ -9,7 +9,14 @@ import { Screen } from '@/components/screen';
 import { SCHEME_CHOICES, useSchemeChoice, type SchemeChoice } from '@/theme/scheme-choice';
 import { useSeason, useSeasonChoice } from '@/theme/season-choice';
 import type { SeasonPrefs } from '@/theme/season';
-import { fontFamily, semantic, space, type, type Season } from '@/theme/tokens';
+import {
+  fontFamily,
+  semantic,
+  SEASONS_FORCING_DARK,
+  space,
+  type,
+  type Season,
+} from '@/theme/tokens';
 import { useColors, useDeviceScheme, useScheme } from '@/theme/use-scheme';
 
 /**
@@ -70,7 +77,12 @@ const PREVIEWS_OF: Record<keyof SeasonPrefs, readonly Season[]> = {
  * see is worse than none, because it claims to be showing something.
  */
 function Swatch({ season, scheme, label }: { season: Season; scheme: 'light' | 'dark'; label: string }) {
-  const c = semantic(scheme, season);
+  // A season that forces dark is previewed dark whatever the reader has chosen. Drawn in
+  // the current scheme instead, Muharram's strip came out cream, navy and terracotta on
+  // a light phone — directly under a line that reads "the whole month in black, with
+  // green and red". A preview that contradicts the sentence above it is worse than no
+  // preview, and this was invisible until it was on a screen.
+  const c = semantic(SEASONS_FORCING_DARK.includes(season) ? 'dark' : scheme, season);
   return (
     <View style={styles.swatch} accessible accessibilityLabel={label}>
       {[c.background, c.surfaceAlt, c.primary, c.accent].map((hex, i) => (

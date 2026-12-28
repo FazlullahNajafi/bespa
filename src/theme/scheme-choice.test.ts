@@ -144,7 +144,23 @@ describe('the Appearance screen reports the device, not the resolution', () => {
     }
     // Built from `semantic`, which answers for a season that is not in force. Reading
     // `useColors()` instead would draw five identical strips of the current palette.
-    expect(source).toMatch(/semantic\(scheme, season\)/);
+    expect(source).toMatch(/semantic\(\s*SEASONS_FORCING_DARK\.includes\(season\)/);
+  });
+
+  /**
+   * Muharram forces dark, so its strip must be drawn dark whatever the reader chose.
+   * Drawn in the current scheme it came out cream, navy and terracotta on a light
+   * phone, immediately under "the whole month in black, with green and red" — seen on
+   * a device, invisible in every check that passed before it.
+   *
+   * Asserted against the source here and against the palettes in `tokens.test.ts`.
+   * This file cannot import `tokens`: it mocks `@/lib/settings-store`, and `tokens`
+   * reaches `@/i18n`, which calls `readLanguageSync` at import. The mock has no such
+   * function, so the whole suite fails to load — and it fails only when no earlier
+   * test has already cached the real module, which is why it passed on its own.
+   */
+  it('previews a dark-forcing season in dark, whatever the reader chose', () => {
+    expect(source).toContain('SEASONS_FORCING_DARK.includes(season)');
   });
 
   it('names the season actually in force', () => {
