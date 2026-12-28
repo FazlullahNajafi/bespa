@@ -154,7 +154,11 @@ export default function ThemeScreen() {
                 scheme={schemeForPreview(option, deviceScheme, scheme)}
               />
             }
-            selected={option === choice && !closed}
+            // Ticked even while shut. It IS the choice — dormant, not discarded — and
+            // dropping the tick left the whole list unticked with nothing to say which
+            // theme was picked or why the app looked ordinary. The subtitle carries the
+            // "why"; the tick carries the "what".
+            selected={option === choice}
             // No handler is what disables it: `ListRow` already refuses to press and
             // drops its button role, so a screen reader stops offering it too.
             onPress={closed ? undefined : () => setChoice(option)}

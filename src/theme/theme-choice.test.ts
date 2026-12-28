@@ -122,6 +122,16 @@ describe('the Appearance screen', () => {
   });
 
   /**
+   * A closed observance keeps its tick. With `&& !closed` the list came up with nothing
+   * ticked at all for anyone whose choice was out of season — no answer to "which theme
+   * am I on?", and no hint why the app looked ordinary. Dormant is not discarded.
+   */
+  it('still ticks an observance that is out of season', () => {
+    expect(source).toContain('selected={option === choice}');
+    expect(source).not.toContain('selected={option === choice && !closed}');
+  });
+
+  /**
    * Every row carries its colours. Dropping the strip breaks nothing a reader would
    * notice — the list still draws and the tick still moves — so it is asserted.
    */
