@@ -1,4 +1,4 @@
-import { seasonOfYear, THEME_SEASONS } from './season';
+import { observanceOn, observanceOpen, seasonOfYear, THEME_SEASONS } from './season';
 import { SEASONS, SEASONS_FORCING_DARK } from './tokens';
 
 /**
@@ -74,5 +74,52 @@ describe('what each choice means', () => {
 
   it('still forces dark for Muharram and nothing else', () => {
     expect(SEASONS_FORCING_DARK).toEqual(['muharram']);
+  });
+});
+
+describe('when an observance may be chosen', () => {
+  // A plain arithmetic stand-in: the real `toHijri` is tested in `lib/hijri.test.ts`,
+  // and what matters here is the window, not the conversion.
+  const on = (month: number, day: number) => () => ({ month, day });
+
+  it('offers Muharram for the whole month, not only to Ashura', () => {
+    expect(observanceOn({ month: 1, day: 1 })).toBe('muharram');
+    expect(observanceOn({ month: 1, day: 10 })).toBe('muharram');
+    expect(observanceOn({ month: 1, day: 29 })).toBe('muharram');
+  });
+
+  it('offers Eid on both Eids and nothing between them', () => {
+    expect(observanceOn({ month: 10, day: 1 })).toBe('eid'); // al-Fitr
+    expect(observanceOn({ month: 10, day: 3 })).toBe('eid');
+    expect(observanceOn({ month: 10, day: 4 })).toBeNull();
+    expect(observanceOn({ month: 12, day: 10 })).toBe('eid'); // al-Adha
+    expect(observanceOn({ month: 12, day: 13 })).toBe('eid');
+    expect(observanceOn({ month: 12, day: 9 })).toBeNull();
+  });
+
+  it('offers nothing in an ordinary month', () => {
+    expect(observanceOn({ month: 5, day: 14 })).toBeNull();
+    expect(observanceOn({ month: 2, day: 1 })).toBeNull();
+  });
+
+  /**
+   * The padding is the point, not slack. This runs on the arithmetic calendar while
+   * Kargil keeps the one its own sighting gives, and an Islamic day begins at sunset.
+   * Shut on Ashura would be the feature failing on the day it exists for.
+   */
+  it('opens a day early, so a sighting a day out cannot shut it', () => {
+    // Arithmetic says the last day of Dhul-Hijjah; Muharram begins tomorrow.
+    expect(observanceOpen(new Date(), 'muharram', on(12, 30))).toBe(false);
+    expect(observanceOpen(new Date(), 'muharram', on(1, 1))).toBe(true);
+  });
+
+  it('is shut in an ordinary month', () => {
+    expect(observanceOpen(new Date(), 'muharram', on(6, 12))).toBe(false);
+    expect(observanceOpen(new Date(), 'eid', on(6, 12))).toBe(false);
+  });
+
+  it('does not open one observance for the other', () => {
+    expect(observanceOpen(new Date(), 'eid', on(1, 5))).toBe(false);
+    expect(observanceOpen(new Date(), 'muharram', on(10, 2))).toBe(false);
   });
 });

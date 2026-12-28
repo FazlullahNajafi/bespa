@@ -20,7 +20,8 @@ import { useScheme } from '@/theme/use-scheme';
 const TAB_ICON: Record<string, IconName> = {
   index: 'home',
   transport: 'car',
-  calendar: 'flag',
+  // Was 'flag' — the old set had no calendar at all, so the Calendar tab flew a flag.
+  calendar: 'calendar',
   services: 'file',
   profile: 'user',
 };

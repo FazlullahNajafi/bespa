@@ -9,7 +9,8 @@ import {
 
 import { readSettingSync, writeSettingSync } from '@/lib/settings-store';
 
-import { seasonOfYear } from './season';
+import { observanceOpen, seasonOfYear, type Observance } from './season';
+import { toHijri } from '@/lib/hijri';
 import type { Season } from './tokens';
 import { useNow } from '@/lib/use-now';
 
@@ -79,12 +80,15 @@ type Contract = {
   setChoice: (next: ThemeChoice) => void;
   /** The palette the choice resolves to right now. */
   season: Season;
+  /** Whether each observance may be chosen today. */
+  open: Record<Observance, boolean>;
 };
 
 const ThemeContext = createContext<Contract>({
   choice: 'system',
   setChoice: () => {},
   season: 'base',
+  open: { muharram: false, eid: false },
 });
 
 export function ThemeChoiceProvider({ children }: { children: ReactNode }) {
@@ -96,14 +100,33 @@ export function ThemeChoiceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const now = useNow(TICK_MS);
+
+  const open = useMemo<Record<Observance, boolean>>(() => {
+    const date = new Date(now);
+    const h = (d: Date) => toHijri(d);
+    return {
+      muharram: observanceOpen(date, 'muharram', h),
+      eid: observanceOpen(date, 'eid', h),
+    };
+  }, [now]);
+
+  /**
+   * An observance chosen once must not theme the app for ever. The stored choice is
+   * left alone — someone who picked Muharram keeps it, and it comes back next year
+   * without being asked for again — but outside its window it resolves to the base
+   * palette, so the app simply looks ordinary in between.
+   */
   const season = useMemo<Season>(() => {
-    if (choice === 'muharram') return 'muharram';
-    if (choice === 'eid') return 'eid';
+    if (choice === 'muharram') return open.muharram ? 'muharram' : 'base';
+    if (choice === 'eid') return open.eid ? 'eid' : 'base';
     if (choice === 'seasonal') return seasonOfYear(new Date(now).getMonth());
     return 'base';
-  }, [choice, now]);
+  }, [choice, now, open]);
 
-  const value = useMemo(() => ({ choice, setChoice, season }), [choice, setChoice, season]);
+  const value = useMemo(
+    () => ({ choice, setChoice, season, open }),
+    [choice, setChoice, season, open],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

@@ -982,6 +982,10 @@
       "seasonal": "Glacier blue in winter, blossom in spring, green in summer.",
       "muharram": "Black, with green and red. Always dark.",
       "eid": "Green and gold, for Eid al-Fitr and Eid al-Adha."
+    },
+    "closed": {
+      "muharram": "Returns in Muharram.",
+      "eid": "Returns at Eid al-Fitr and Eid al-Adha."
     }
   }
 }

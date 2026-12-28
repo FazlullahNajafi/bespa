@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from '@/i18n';
 import { BackLink } from '@/components/back-link';
 import { Card } from '@/components/card';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { ListRow } from '@/components/list-row';
 import { Screen } from '@/components/screen';
 import { THEME_CHOICES, useThemeChoice, type ThemeChoice } from '@/theme/theme-choice';
@@ -44,12 +44,14 @@ import { useColors, useDeviceScheme, useScheme } from '@/theme/use-scheme';
  * effect, so choosing Dark made it claim the phone was dark.
  */
 
-const ICON_OF: Record<ThemeChoice, 'settings' | 'sun' | 'moon' | 'mountain' | 'heart' | 'spark'> = {
+const ICON_OF: Record<ThemeChoice, IconName> = {
   system: 'settings',
   light: 'sun',
   dark: 'moon',
   seasonal: 'mountain',
-  muharram: 'heart',
+  // A black flag, which is what Muharram looks like in Kargil — alams on every roof and
+  // at every chowk. A heart was borrowed from the "observance" idea and said nothing.
+  muharram: 'flag',
   eid: 'spark',
 };
 
@@ -112,7 +114,7 @@ export default function ThemeScreen() {
   const colors = useColors();
   const deviceScheme = useDeviceScheme();
   const scheme = useScheme();
-  const { choice, setChoice } = useThemeChoice();
+  const { choice, setChoice, open } = useThemeChoice();
   const now = new Date();
 
   return (
@@ -123,16 +125,26 @@ export default function ThemeScreen() {
       <Text style={[type.bodySmall, { color: colors.textSecondary }]}>{t('theme.intro')}</Text>
 
       <Card>
-        {THEME_CHOICES.map((option) => (
+        {THEME_CHOICES.map((option) => {
+          // Muharram and Eid are only offered while they are being kept. Out of season
+          // the row stays — removed, it would read as a theme that had been taken away,
+          // and nothing on the screen would say it was coming back — but it cannot be
+          // chosen, and it says when it returns instead of what it looks like.
+          const observance = option === 'muharram' || option === 'eid';
+          const closed = observance && !open[option];
+
+          return (
           <ListRow
             key={option}
             title={t(`theme.options.${option}`)}
             // Only `system` is ambiguous about light and dark, so only `system` spells
             // it out. The rest say what they are for instead.
             subtitle={
-              option === 'system'
-                ? t('theme.following', { scheme: t(`theme.options.${deviceScheme}`) })
-                : t(`theme.hints.${option}`)
+              closed
+                ? t(`theme.closed.${option}`)
+                : option === 'system'
+                  ? t('theme.following', { scheme: t(`theme.options.${deviceScheme}`) })
+                  : t(`theme.hints.${option}`)
             }
             leading={<Icon name={ICON_OF[option]} size={20} color={colors.primary} />}
             subtitleLines={2}
@@ -142,10 +154,13 @@ export default function ThemeScreen() {
                 scheme={schemeForPreview(option, deviceScheme, scheme)}
               />
             }
-            selected={option === choice}
-            onPress={() => setChoice(option)}
+            selected={option === choice && !closed}
+            // No handler is what disables it: `ListRow` already refuses to press and
+            // drops its button role, so a screen reader stops offering it too.
+            onPress={closed ? undefined : () => setChoice(option)}
           />
-        ))}
+          );
+        })}
       </Card>
 
       <View style={styles.footnote}>

@@ -69,7 +69,11 @@ export function VillageBanner({ villageId }: { villageId: string | null | undefi
           <View style={{ width }}>
             {urls[i]?.data ? (
               <Image
-                source={{ uri: urls[i].data }}
+                // `cacheKey` is the storage path, not the URL. A signed URL carries a
+                // fresh signature every time it is minted, so a disk cache keyed on the
+                // URL misses on every launch and re-downloads a photo the phone already
+                // has — which on a 2G connection in a valley is the whole wait.
+                source={{ uri: urls[i].data, cacheKey: item.storage_path }}
                 style={[styles.photo, { backgroundColor: colors.surfaceAlt }]}
                 contentFit="cover"
                 transition={200}

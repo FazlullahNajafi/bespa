@@ -94,12 +94,25 @@ export function usePendingGallery(villageId: string | null | undefined, enabled:
  * Per-image rather than one batch call so that a single expired or missing object leaves
  * a gap in the grid instead of emptying it, and so each URL can be cached and refreshed
  * on its own. They last an hour; the query is kept well inside that.
+ *
+ * **Never written to disk**, which is the whole reason the banner sometimes came up
+ * blank. The query cache is persisted for a week, so a signed URL from yesterday was
+ * restored on launch and handed to `<Image>` an hour after it stopped working — and a
+ * signature that has expired fails silently, leaving the grey placeholder with nothing
+ * to say a refetch would fix it. A URL with an hour to live has no business in a cache
+ * that outlives it by a week; `gcTime` keeps it inside the signature even in memory.
+ *
+ * The photo itself is still cached on disk by `expo-image`, keyed on the storage path
+ * rather than the URL — see `village-banner.tsx`. Not persisting the URL costs one
+ * small request on a cold start, not the picture.
  */
 export function useImageUrls(paths: string[]) {
   return useQueries({
     queries: paths.map((path) => ({
       queryKey: keys.village.imageUrl(path),
       staleTime: 1000 * 60 * 45,
+      gcTime: 1000 * 60 * 55,
+      meta: { persist: false },
       queryFn: () => signedUrl(path),
     })),
   });
