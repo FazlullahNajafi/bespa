@@ -965,7 +965,7 @@
   },
   "theme": {
     "title": "Appearance",
-    "intro": "Light or dark. Following your phone is usually right — it already knows when the sun goes down.",
+    "intro": "Light or dark, the time of year, or a month you keep. Following your phone is usually right — it already knows when the sun goes down.",
     "options": {
       "system": "Follow my phone",
       "light": "Light",

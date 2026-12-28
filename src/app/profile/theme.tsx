@@ -14,6 +14,7 @@ import {
   SEASONS_FORCING_DARK,
   space,
   type,
+  type Scheme,
   type Season,
 } from '@/theme/tokens';
 import { useColors, useDeviceScheme, useScheme } from '@/theme/use-scheme';
@@ -77,7 +78,25 @@ function seasonForPreview(choice: ThemeChoice, now: Date): Season {
  * current scheme instead, Muharram came out cream, navy and terracotta on a light phone
  * — directly under a line reading "the whole month in black, with green and red".
  */
-function Swatch({ season, scheme }: { season: Season; scheme: 'light' | 'dark' }) {
+/**
+ * The scheme a row would draw in, which is NOT the one on screen.
+ *
+ * Drawn in the current scheme, every row previewed the same three colours until the
+ * season changed — so Dark showed cream, navy and apricot on a light phone, which is
+ * precisely the palette choosing it would replace. A preview that shows the thing you
+ * are leaving is worse than no preview, because it is confidently wrong.
+ *
+ * `seasonal` and `eid` genuinely do not decide light from dark, so they keep what the
+ * reader has. Muharram does, and overrules everyone.
+ */
+function schemeForPreview(choice: ThemeChoice, device: Scheme, current: Scheme): Scheme {
+  if (choice === 'light') return 'light';
+  if (choice === 'dark') return 'dark';
+  if (choice === 'system') return device;
+  return current;
+}
+
+function Swatch({ season, scheme }: { season: Season; scheme: Scheme }) {
   const c = semantic(SEASONS_FORCING_DARK.includes(season) ? 'dark' : scheme, season);
   return (
     <View style={styles.swatch} aria-hidden>
@@ -116,7 +135,13 @@ export default function ThemeScreen() {
                 : t(`theme.hints.${option}`)
             }
             leading={<Icon name={ICON_OF[option]} size={20} color={colors.primary} />}
-            trailing={<Swatch season={seasonForPreview(option, now)} scheme={scheme} />}
+            subtitleLines={2}
+            trailing={
+              <Swatch
+                season={seasonForPreview(option, now)}
+                scheme={schemeForPreview(option, deviceScheme, scheme)}
+              />
+            }
             selected={option === choice}
             onPress={() => setChoice(option)}
           />

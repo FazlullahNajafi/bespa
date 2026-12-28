@@ -16,6 +16,12 @@ type Props = {
    */
   titleStyle?: StyleProp<TextStyle>;
   subtitle?: string;
+  /**
+   * Lines the subtitle may use before it is clipped. One by default, which keeps a long
+   * list even; raise it where the subtitle is the explanation rather than a detail —
+   * "Black, with green and red. Al…" tells a reader nothing.
+   */
+  subtitleLines?: number;
   /** Leading slot — an `Icon`, `Avatar`, or a number. Decorative; label the row instead. */
   leading?: ReactNode;
   /**
@@ -52,6 +58,7 @@ export function ListRow({
   title,
   titleStyle,
   subtitle,
+  subtitleLines = 1,
   leading,
   trailing,
   meta,
@@ -101,7 +108,7 @@ export function ListRow({
         {subtitle ? (
           <Text
             style={[type.caption, { color: colors.textSecondary, textAlign: align }]}
-            numberOfLines={1}
+            numberOfLines={subtitleLines}
           >
             {subtitle}
           </Text>

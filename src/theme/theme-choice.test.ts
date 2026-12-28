@@ -102,6 +102,26 @@ describe('the Appearance screen', () => {
   });
 
   /**
+   * A row previews the scheme it would GIVE you, not the one on screen. Drawn in the
+   * current scheme, Dark showed cream, navy and apricot on a light phone — exactly the
+   * palette choosing it would replace. Only a device showed it.
+   */
+  it('previews light and dark in their own scheme, not the current one', () => {
+    expect(source).toMatch(/function schemeForPreview/);
+    expect(source).toMatch(/if \(choice === 'light'\) return 'light';/);
+    expect(source).toMatch(/if \(choice === 'dark'\) return 'dark';/);
+    expect(source).toMatch(/schemeForPreview\(option, deviceScheme, scheme\)/);
+  });
+
+  /**
+   * The hints ARE the explanation — "Black, with green and red. Al…" tells a reader
+   * nothing, and every one of them overran a single line on a 720-wide phone.
+   */
+  it('gives the hints room to be read', () => {
+    expect(source).toContain('subtitleLines={2}');
+  });
+
+  /**
    * Every row carries its colours. Dropping the strip breaks nothing a reader would
    * notice — the list still draws and the tick still moves — so it is asserted.
    */
