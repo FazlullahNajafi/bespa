@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { supabase } from '../supabase';
 import { Drivers } from './Drivers';
+import { Names } from './Names';
 import { Translations } from './Translations';
 
 /**
@@ -13,7 +14,7 @@ import { Translations } from './Translations';
  * Hiding a tab is a courtesy, never a control.
  */
 
-type Tab = 'overview' | 'grants' | 'queue' | 'drivers' | 'words';
+type Tab = 'overview' | 'grants' | 'queue' | 'drivers' | 'words' | 'names';
 
 type Overview = {
   villages: number; people: number; admins: number; drivers: number;
@@ -82,6 +83,7 @@ export function Panel({ email, onSignOut }: { email: string; onSignOut: () => vo
           ['queue', 'Waiting'],
           ['drivers', 'Drivers'],
           ['words', 'Words'],
+          ['names', 'Place names'],
         ] as const).map(
           ([k, label]) => (
             <button
@@ -105,6 +107,7 @@ export function Panel({ email, onSignOut }: { email: string; onSignOut: () => vo
       {tab === 'queue' && <QueueTab onChanged={loadOverview} />}
       {tab === 'drivers' && <Drivers />}
       {tab === 'words' && <Translations />}
+      {tab === 'names' && <Names />}
     </div>
   );
 }

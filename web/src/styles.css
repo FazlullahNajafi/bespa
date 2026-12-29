@@ -228,3 +228,37 @@ ul.phrases, ul.docs { list-style: none; padding: 0; margin: 0; display: grid; ga
   text-transform: uppercase;
   color: var(--accent);
 }
+
+/* A draft reads as a suggestion, not as a value: grey and italic until somebody saves
+   it. The moment it is edited or confirmed it becomes ordinary text, which is the only
+   signal in this screen that separates a guess from a name. */
+input.draft {
+  color: var(--ink-3, #8a8372);
+  font-style: italic;
+}
+.row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.row input[type='text'], .row input:not([type]) { flex: 1 1 12rem; }
+.check {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.save {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.save:disabled { opacity: 0.5; cursor: default; }

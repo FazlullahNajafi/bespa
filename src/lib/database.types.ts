@@ -635,6 +635,7 @@ export type Database = {
           name_bft: string | null
           name_en: string
           name_ur: string | null
+          name_ur_draft: string | null
           parent_id: string | null
           path: unknown
           slug: string
@@ -649,6 +650,7 @@ export type Database = {
           name_bft?: string | null
           name_en: string
           name_ur?: string | null
+          name_ur_draft?: string | null
           parent_id?: string | null
           path: unknown
           slug: string
@@ -662,6 +664,7 @@ export type Database = {
           name_bft?: string | null
           name_en?: string
           name_ur?: string | null
+          name_ur_draft?: string | null
           parent_id?: string | null
           path?: unknown
           slug?: string
@@ -1894,6 +1897,18 @@ export type Database = {
         }
         Returns: string
       }
+      admin_list_geo_names: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          district_name: string
+          id: string
+          name_en: string
+          name_ur: string
+          name_ur_draft: string
+          parent_name: string
+          type: string
+        }[]
+      }
       admin_list_grants: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1957,6 +1972,10 @@ export type Database = {
         }[]
       }
       admin_revoke_grant: { Args: { grant_id: string }; Returns: boolean }
+      admin_set_geo_name: {
+        Args: { name_ur: string; unit: string }
+        Returns: boolean
+      }
       admin_set_translation: {
         Args: { k: string; loc: string; phrase?: string }
         Returns: boolean
