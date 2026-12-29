@@ -2,6 +2,59 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
+ * Resolve a codepoint to a glyph id in a bundled TrueType file, through the cmap's
+ * deltas rather than off the segment ranges.
+ *
+ * That distinction is the whole point of the helper. A format-4 segment can span
+ * codepoints it maps to nothing, so a scan that reads the ranges reports full coverage
+ * for a font that draws none of it — which is how a Nastaliq release with 0 of 52 Latin
+ * letters was once read as complete and bundled. A glyph id of 0 is `.notdef`: tofu.
+ *
+ * Shared by both non-Latin faces deliberately. Two copies of this would mean fixing a
+ * subtle reader twice, and the second copy is the one nobody remembers.
+ */
+function glyphLookup(fontFile: string): (code: number) => number {
+  const file = readFileSync(join(__dirname, '..', '..', 'assets', 'fonts', fontFile));
+
+  const tables = file.readUInt16BE(4);
+  let cmap = -1;
+  for (let i = 0; i < tables; i += 1) {
+    const rec = 12 + 16 * i;
+    if (file.toString('latin1', rec, rec + 4) === 'cmap') cmap = file.readUInt32BE(rec + 8);
+  }
+  expect(cmap).toBeGreaterThan(0);
+
+  let sub = -1;
+  const subtables = file.readUInt16BE(cmap + 2);
+  for (let i = 0; i < subtables; i += 1) {
+    const off = cmap + file.readUInt32BE(cmap + 4 + 8 * i + 4);
+    if (file.readUInt16BE(off) === 4) { sub = off; break; }
+  }
+  expect(sub).toBeGreaterThan(0);
+
+  const segX2 = file.readUInt16BE(sub + 6);
+  const segs = segX2 / 2;
+  const endAt = sub + 14;
+  const startAt = endAt + segX2 + 2;
+  const deltaAt = startAt + segX2;
+  const rangeAt = deltaAt + segX2;
+
+  return (code: number): number => {
+    for (let i = 0; i < segs; i += 1) {
+      if (file.readUInt16BE(endAt + 2 * i) < code) continue;
+      if (file.readUInt16BE(startAt + 2 * i) > code) return 0;
+      const range = file.readUInt16BE(rangeAt + 2 * i);
+      if (range === 0) return (code + file.readInt16BE(deltaAt + 2 * i)) & 0xffff;
+      const at = rangeAt + 2 * i + range + 2 * (code - file.readUInt16BE(startAt + 2 * i));
+      const g = file.readUInt16BE(at);
+      return g === 0 ? 0 : (g + file.readInt16BE(deltaAt + 2 * i)) & 0xffff;
+    }
+    return 0;
+  };
+}
+
+
+/**
  * The type scale changes shape with the script, and two of those changes look like
  * mistakes to anyone reading the file later.
  *
@@ -77,48 +130,7 @@ describe('the type scale follows the script', () => {
    * naive scan reports full coverage for a font that draws none of it.
    */
   it('and the bundled face can actually draw Latin, which is why that is safe', () => {
-    const file = readFileSync(
-      join(__dirname, '..', '..', 'assets', 'fonts', 'NotoNastaliqUrdu-Regular.ttf'),
-    );
-
-    // Locate `cmap`, then its first format-4 subtable.
-    const tables = file.readUInt16BE(4);
-    let cmap = -1;
-    for (let i = 0; i < tables; i += 1) {
-      const rec = 12 + 16 * i;
-      if (file.toString('latin1', rec, rec + 4) === 'cmap') cmap = file.readUInt32BE(rec + 8);
-    }
-    expect(cmap).toBeGreaterThan(0);
-
-    let sub = -1;
-    const subtables = file.readUInt16BE(cmap + 2);
-    for (let i = 0; i < subtables; i += 1) {
-      const off = cmap + file.readUInt32BE(cmap + 4 + 8 * i + 4);
-      if (file.readUInt16BE(off) === 4) { sub = off; break; }
-    }
-    expect(sub).toBeGreaterThan(0);
-
-    const segX2 = file.readUInt16BE(sub + 6);
-    const segs = segX2 / 2;
-    const endAt = sub + 14;
-    const startAt = endAt + segX2 + 2;
-    const deltaAt = startAt + segX2;
-    const rangeAt = deltaAt + segX2;
-
-    const glyphFor = (code: number): number => {
-      for (let i = 0; i < segs; i += 1) {
-        if (file.readUInt16BE(endAt + 2 * i) < code) continue;
-        if (file.readUInt16BE(startAt + 2 * i) > code) return 0;
-        const range = file.readUInt16BE(rangeAt + 2 * i);
-        if (range === 0) {
-          return (code + file.readInt16BE(deltaAt + 2 * i)) & 0xffff;
-        }
-        const at = rangeAt + 2 * i + range + 2 * (code - file.readUInt16BE(startAt + 2 * i));
-        const g = file.readUInt16BE(at);
-        return g === 0 ? 0 : (g + file.readInt16BE(deltaAt + 2 * i)) & 0xffff;
-      }
-      return 0;
-    };
+    const glyphFor = glyphLookup('NotoNastaliqUrdu-Regular.ttf');
 
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
     const undrawn = [...letters].filter((c) => glyphFor(c.charCodeAt(0)) === 0);
@@ -193,12 +205,55 @@ describe('the type scale follows the script', () => {
     }
   });
 
-  it('leaves Tibetan on the Latin faces until one is bundled', () => {
+  it('sets Tibetan in Noto Serif Tibetan', () => {
     const { fontFamily, type } = scaleFor('tibetan');
-    // Naming a family `useFonts` never registered makes text vanish rather than look
-    // wrong, and wrong is far easier to notice.
-    expect(fontFamily.regular).toBe('DMSans-Regular');
-    expect(type.body.lineHeight).toBeGreaterThan(24);
+    expect(fontFamily.regular).toBe('NotoSerifTibetan');
+    // One weight, as with Nastaliq: Android draws a static instance's only instance,
+    // so a second family name would be four copies of one face.
+    for (const step of Object.values(type)) {
+      expect(step.fontFamily).toBe('NotoSerifTibetan');
+    }
+  });
+
+  /**
+   * The same check the Nastaliq face gets, and for the same reason: a Tibetan-only face
+   * would draw tofu for every `name_en`, plate and phone number on a Tibetan screen, for
+   * ever, with the token still reading correctly.
+   *
+   * The risk here is specific and real. This file is a **subset** — 688 KB against the
+   * original 2,015 — and subsetting is exactly how Latin gets dropped from a font
+   * nobody thought needed it.
+   */
+  it('and that face can draw Latin and digits, not only Tibetan', () => {
+    const glyphFor = glyphLookup('NotoSerifTibetan-Regular.ttf');
+
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    expect([...letters].filter((c) => glyphFor(c.charCodeAt(0)) === 0)).toEqual([]);
+    expect([...'0123456789'].filter((c) => glyphFor(c.charCodeAt(0)) === 0)).toEqual([]);
+
+    // And the thing it is for: the Tibetan consonants a Purgi word is built from.
+    const tibetan = '\u0F40\u0F41\u0F42\u0F44\u0F45\u0F49\u0F4F\u0F51\u0F53\u0F54\u0F56\u0F58\u0F5A\u0F5E\u0F60\u0F62\u0F63\u0F66\u0F67\u0F68';
+    expect([...tibetan].filter((c) => glyphFor(c.charCodeAt(0)) === 0)).toEqual([]);
+
+    // Subjoined forms and the vowel signs that stack above and below. A Tibetan
+    // syllable without these is not a syllable.
+    const stacking = '\u0F90\u0F92\u0F97\u0FA1\u0FB1\u0FB2\u0FB3\u0F72\u0F74\u0F7A\u0F7C\u0F7E\u0F0B';
+    expect([...stacking].filter((c) => glyphFor(c.charCodeAt(0)) === 0)).toEqual([]);
+  });
+
+  /**
+   * Tibetan stacks where Nastaliq descends: subjoined consonants hang below the base
+   * and vowel signs pile above it, three or four deep in one syllable. The face's own
+   * metrics are 1466 up and 1349 down on a 1000 unit em.
+   *
+   * The 1.7 that stood here before any face was bundled was a guess, and it would have
+   * clipped every stack the moment one arrived.
+   */
+  it('gives Tibetan the line box its own metrics ask for', () => {
+    const { type } = scaleFor('tibetan');
+    for (const step of Object.values(type)) {
+      expect(step.lineHeight / step.fontSize).toBeGreaterThanOrEqual(2.7);
+    }
   });
 });
 

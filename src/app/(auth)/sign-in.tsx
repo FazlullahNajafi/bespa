@@ -90,6 +90,14 @@ export default function SignInScreen() {
     >
       <View style={styles.header}>
         <Text style={[type.display, { color: colors.text }]}>{t('auth.signIn.title')}</Text>
+        {/* The name, explained once, on the only screen everybody sees before they are
+            anybody. "Bespa" is the Purgi word for traveller, and a villager opening an
+            app named in their own language should be told so rather than left to
+            wonder whether it is an English word they do not know. It sits above the
+            subtitle because it is about the app, not about what to do next. */}
+        <Text style={[type.bodySmall, { color: colors.primary }]}>
+          {t('auth.signIn.tagline')}
+        </Text>
         <Text style={[type.body, { color: colors.textSecondary }]}>
           {t('auth.signIn.subtitle')}
         </Text>

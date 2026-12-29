@@ -26,7 +26,8 @@
       "toSignUp": "New here? Create an account",
       "or": "or",
       "google": "Continue with Google",
-      "forgot": "Forgotten your password?"
+      "forgot": "Forgotten your password?",
+      "tagline": "Bespa means traveller."
     },
     "signUp": {
       "title": "Create your account",
@@ -124,6 +125,15 @@
       "unsupported": "Location is not available on this phone. Pick your village below.",
       "failed": "Could not get a location just now. Pick your village below.",
       "notFound": "No village found near you. Pick yours from the list below."
+    },
+    "counts": {
+      "village": "{{count}} villages",
+      "block": "{{count}} blocks",
+      "district": "{{count}} districts",
+      "panchayat": "{{count}} panchayats",
+      "town": "{{count}} towns",
+      "ut": "{{count}} districts",
+      "municipality": "{{count}} wards"
     }
   },
   "home": {

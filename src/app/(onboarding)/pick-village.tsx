@@ -347,11 +347,42 @@ export default function PickVillageScreen() {
             <ListRow
               key={node.id}
               title={node.name_en}
-              // The Urdu name is the same place, not a description — showing it under the
-              // English one is what makes the picker usable in either script.
-              subtitle={node.name_ur ?? undefined}
+              /*
+               * The place's own name in the reader's script where there is one, and how
+               * many children it has where there is not.
+               *
+               * `name_ur` is null for all 129 villages and all 15 blocks — 3 rows of 150
+               * carry one — so this line has in practice never drawn anything, and an
+               * Urdu reader walks the list that decides their tenancy in Latin. Filling
+               * those names in is transliteration work for a Purgi speaker and not a
+               * thing to guess at: a wrong village name does not look wrong, it looks
+               * like a different village.
+               *
+               * The count is what that empty line can say truthfully today. Under a
+               * block it answers the question the reader actually has at that step — am
+               * I in the right block? — and it is the same figure the design shows as a
+               * stat chip.
+               */
+              subtitle={
+                node.name_ur
+                  ?? (node.child_count
+                    ? t(`onboarding.counts.${node.type}`, { count: node.child_count })
+                    : undefined)
+              }
               leading={<Icon name={LEVEL_ICON[node.type]} size={20} color={colors.primary} />}
               drills={node.has_children}
+              /*
+               * Picking a village used to change nothing the eye could find.
+               *
+               * A leaf row sets `selectedVillage` and the footer's confirm button
+               * appears — at the bottom of the screen, below a list that on Kargil block
+               * runs to two dozen rows. So on a phone the tap registered somewhere
+               * off-screen and the row under the finger looked exactly as it had a
+               * moment earlier. The row now carries the tinted fill, accent border and
+               * check that `ListRow` has always been able to draw, which is also what
+               * the design's own picker row does.
+               */
+              selected={selectedVillage?.id === node.id}
               onPress={() => onPick(node)}
               accessibilityHint={
                 node.has_children ? t('onboarding.hasChildren') : t('onboarding.selectable')

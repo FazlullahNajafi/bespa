@@ -31,6 +31,7 @@ export function Home({ onAdmin }: { onAdmin: () => void }) {
         </header>
 
         <section className="hero">
+          <p className="tagline">Bespa means traveller.</p>
           <h1>The village, on the phone in your pocket.</h1>
           <p>
             Bespa carries the notices, the shared transport and the directory of{' '}

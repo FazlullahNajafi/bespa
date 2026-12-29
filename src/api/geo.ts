@@ -22,6 +22,15 @@ export type GeoNode = {
   name_bft: string | null;
   slug: string;
   has_children: boolean;
+  /**
+   * How many children this unit has, where the server is new enough to say.
+   *
+   * Optional on purpose. `geo_children` grew this column in 20261229120000 and a phone
+   * running an older bundle against a newer database — or the reverse, which is the
+   * normal state of an OTA fleet for a day or two — must not have the picker fall over
+   * for want of a subtitle. Absent, the row simply shows one less thing.
+   */
+  child_count?: number;
 };
 
 /** The levels a user picks through during onboarding, in order. */

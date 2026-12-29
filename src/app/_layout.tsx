@@ -300,6 +300,7 @@ function RootLayout() {
     // instance, so there is no second weight; Nastaliq is rarely set with one anyway,
     // and the scale separates headings by size.
     'NotoNastaliqUrdu': require('../../assets/fonts/NotoNastaliqUrdu-Regular.ttf'),
+    'NotoSerifTibetan': require('../../assets/fonts/NotoSerifTibetan-Regular.ttf'),
   });
 
   // Hold behind the splash rather than render in a fallback face and reflow. A load

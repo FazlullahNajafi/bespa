@@ -410,11 +410,27 @@ const FACES = {
    * family that `useFonts` never registered would be worse: the text disappears instead
    * of looking wrong, and a missing font is much harder to recognise than a wrong one.
    */
+  /**
+   * Noto Serif Tibetan, one weight for all four — a static instance of the variable
+   * face at 400, because Android draws the default instance and `fontWeight` does
+   * nothing for a single-weight family. The scale separates headings by size.
+   *
+   * The variable file is 2,015 KB and a static 400 is 729, subsetting to **688**. That
+   * is the opposite of what Nastaliq did, where instancing came out *larger*: Nastaliq's
+   * bulk is thousands of contextual ligatures that every instance keeps, while Tibetan's
+   * is 2,226 glyphs carrying real deltas across 100–900 that an instance can discard.
+   * Measure per face; neither result generalises.
+   *
+   * It draws all 52 Latin letters and all ten digits as real outlines, which is what
+   * makes it safe to name — a Tibetan-only face would have drawn tofu for every
+   * `name_en`, plate and phone number, the exact trap that kept Urdu unset for months.
+   * `tokens.test.ts` re-checks that against the bundled file on every run.
+   */
   tibetan: {
-    regular: 'DMSans-Regular',
-    medium: 'DMSans-Medium',
-    semibold: 'DMSans-SemiBold',
-    bold: 'DMSans-Bold',
+    regular: 'NotoSerifTibetan',
+    medium: 'NotoSerifTibetan',
+    semibold: 'NotoSerifTibetan',
+    bold: 'NotoSerifTibetan',
   },
 } as const;
 
@@ -466,7 +482,14 @@ const LINE_HEIGHT: Record<typeof SCRIPT, number | null> = {
   // word hangs down and to the left across the line below it — and at 1.6 the tails
   // were clipped. A reader cannot tell a clipped letter from a different one.
   arabic: 2.5,
-  tibetan: 1.7,
+  /**
+   * 2.8, from the face's own metrics (1466 up, 1349 down on a 1000 unit em) and not
+   * from generosity. Tibetan stacks: a syllable hangs subjoined consonants below the
+   * base and piles vowel signs above it, so a single line can be three or four letters
+   * deep. The 1.7 that stood here was a guess made before any face was bundled, and it
+   * would have clipped the stacks the moment one was.
+   */
+  tibetan: 2.8,
 };
 
 /**
@@ -482,6 +505,39 @@ function forScript(step: Step): Step {
   const { letterSpacing: _dropped, ...rest } = step;
   return { ...rest, lineHeight: Math.round(step.fontSize * multiple) };
 }
+
+/**
+ * The tab bar's label, and what the bar has to grow by to hold it.
+ *
+ * Seen on the device in Urdu: the ک of کمیونٹی and کیلنڈر was cut off at the top and
+ * the ن of نَنگ at the bottom. Nastaliq is not a tall face by accident — its own
+ * metrics ask for a line box of 2.5 em (1904 up, 596 down on a 1000 unit em) — and a
+ * tab bar built for Latin gives it the ~1.2 em that DM Sans needs. The letter does not
+ * fail to fit; it is drawn and then clipped by the bar above and below it.
+ *
+ * That is worse than it sounds. A clipped ک and a گ differ only in the stroke that was
+ * cut away, so the label does not read as damaged — it reads as a different word.
+ *
+ * Two things are needed together. A line box the script actually asks for, and a bar
+ * tall enough to contain it: setting the first alone just moves the clipping outwards,
+ * because the bar is `tap + 12 + inset` and that was already full with an icon and a
+ * Latin label.
+ *
+ * The size is named only where it has to be. React Navigation's own default is a touch
+ * under 12pt, and naming 12 outright once truncated "Transport" to "Transpo…" — five
+ * labels across a phone have no room to spare — so Latin keeps the default and the two
+ * tall scripts get a size chosen against their own metrics.
+ */
+export const tabLabel = {
+  style:
+    SCRIPT === 'arabic'
+      ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 28 }
+      : SCRIPT === 'tibetan'
+        ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 19 }
+        : { fontFamily: fontFamily.medium },
+  /** Added to the bar's height, over and above the bottom inset. */
+  extraHeight: SCRIPT === 'arabic' ? 16 : SCRIPT === 'tibetan' ? 18 : 0,
+} as const;
 
 export const type = {
   display: forScript({ fontSize: 28, lineHeight: 34, fontWeight: '600', fontFamily: fontFamily.semibold }),

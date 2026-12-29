@@ -4,7 +4,7 @@ import { useTranslation } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icon';
 import { BottomChromeProvider } from '@/components/screen';
-import { fontFamily, layout, semantic } from '@/theme/tokens';
+import { layout, semantic, tabLabel } from '@/theme/tokens';
 import { useScheme } from '@/theme/use-scheme';
 
 /**
@@ -50,7 +50,7 @@ export default function TabsLayout() {
           tabBarStyle: {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
-            height: layout.tap + 12 + insets.bottom,
+            height: layout.tap + 12 + tabLabel.extraHeight + insets.bottom,
             paddingBottom: insets.bottom,
           },
           // The bar's own chrome does not inherit the app's type any more than it
@@ -66,7 +66,7 @@ export default function TabsLayout() {
           // default and the italic face is wider again, which truncated "Transport" to
           // "Transpo…" on the test device. The bar is five labels across a phone and has
           // no room to spare.
-          tabBarLabelStyle: { fontFamily: fontFamily.medium },
+          tabBarLabelStyle: tabLabel.style,
           // Without this React Navigation renders its own placeholder, which on Android is
           // an unmapped glyph (tofu) that also leaks into the tab's accessibility label.
           tabBarIcon: ({ color, focused }) => {
