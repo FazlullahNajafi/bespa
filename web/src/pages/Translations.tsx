@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { supabase } from '../supabase';
+import { speak, stopSpeaking } from '../speak';
 
 /**
  * The translation dashboard.
@@ -32,12 +33,21 @@ type Row = {
 };
 type Progress = { locale: string; done: number; total: number };
 
+/** What the speaker button can honestly claim for each locale; see `speak.ts`. */
+const VOICE_NOTE: Record<string, string> = {
+  ur: 'Read by an Urdu voice.',
+  'bft-Arab': 'No Purgi voice exists. An Urdu voice reads the same letters by Urdu rules — close enough to catch a wrong vowel, nowhere near a Purgi speaker.',
+  'bft-Latn': 'No Purgi voice exists. An English or Hindi voice reads the spelling by its own rules — useful for rhythm and syllables, not pronunciation.',
+  'bft-Tibt': 'No voice can read Tibetan script in a browser.',
+};
+
 function missingPlaceholders(row: Row, draft: string): string[] {
   if (!draft.trim()) return [];
   return row.placeholders.filter((p) => !draft.includes(`{{${p}}}`));
 }
 
 export function Translations() {
+  const [heard, setHeard] = useState<string | null>(null);
   const [locale, setLocale] = useState('bft-Latn');
   const [q, setQ] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
@@ -100,6 +110,8 @@ export function Translations() {
 
       <div className="card block">
         <h3>Translating into {LOCALES.find(([c]) => c === locale)?.[1]}</h3>
+        <p className="muted">{VOICE_NOTE[locale]}</p>
+        {heard && <p className="muted">Heard with {heard}</p>}
         {here && (
           <>
             <p className="muted">
@@ -115,7 +127,7 @@ export function Translations() {
             <button
               key={code}
               className={locale === code ? 'tab on' : 'tab'}
-              onClick={() => setLocale(code)}
+              onClick={() => { stopSpeaking(); setHeard(null); setLocale(code); }}
             >
               {label}
               {(() => {
@@ -172,6 +184,29 @@ export function Translations() {
                   aria-label={`Translation of: ${row.english}`}
                 />
                 <div className="phrasefoot">
+                  <button
+                    type="button"
+                    className="hear"
+                    disabled={!draft.trim() || locale === 'bft-Tibt'}
+                    title={VOICE_NOTE[locale]}
+                    onClick={async () => {
+                      const said = await speak(draft, locale);
+                      setHeard(
+                        said.ok
+                          ? said.exact
+                            ? `${said.voice}`
+                            : `${said.voice} — a stand-in, not ${LOCALES.find(([c]) => c === locale)?.[1]}`
+                          : said.why === 'no-voice'
+                            ? 'No voice installed that can attempt this.'
+                            : said.why === 'unsupported'
+                              ? 'This browser cannot speak.'
+                              : null,
+                      );
+                    }}
+                    aria-label={`Hear this phrase: ${row.english}`}
+                  >
+                    ►  hear
+                  </button>
                   {missing.length > 0 && (
                     <span className="warn">
                       keeps no {missing.map((m) => `{{${m}}}`).join(', ')} — it will be refused

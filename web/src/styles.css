@@ -198,3 +198,18 @@ ul.phrases, ul.docs { list-style: none; padding: 0; margin: 0; display: grid; ga
   border: 1px solid var(--border); background: var(--surface-alt); }
 .doc .actions { display: flex; gap: 10px; margin-top: 12px; }
 .doc .actions button { width: auto; padding: 10px 20px; }
+
+/* The speaker on a phrase. Quiet by default — it sits in a list of 827 and must not
+   compete with the words themselves, which are the thing being read. */
+.hear {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.hear:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.hear:disabled { opacity: 0.4; cursor: default; }

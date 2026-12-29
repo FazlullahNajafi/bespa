@@ -141,3 +141,43 @@ describe('the Appearance screen', () => {
     expect(source).toMatch(/seasonForPreview/);
   });
 });
+
+/**
+ * Pointing glyphs, which `react-native-svg` will not turn for a mirrored layout.
+ */
+describe('icons that point somewhere', () => {
+  const source = readFileSync(
+    join(__dirname, '..', 'components', 'icon.tsx'),
+    'utf8',
+  );
+
+  /**
+   * `BackLink` flipped its own arrow and was the only caller that did, so the nine
+   * `chevron` drill-downs in lists went on pointing the English way in Urdu — and a
+   * chevron is the one glyph in a row that says which way it opens. Doing it inside
+   * `Icon` is what makes it true at every call site instead of the ones someone
+   * remembered.
+   */
+  it('mirrors every pointing glyph in RTL, inside Icon', () => {
+    expect(source).toContain('I18nManager.isRTL && MIRROR_IN_RTL.has(name)');
+    for (const name of ['back', 'arrow', 'chevron', 'send', 'logout']) {
+      expect(source).toMatch(new RegExp(`MIRROR_IN_RTL[^\\n]*'${name}'`));
+    }
+  });
+
+  it('does not mirror a glyph that has no direction', () => {
+    const line = /const MIRROR_IN_RTL[^\n]*/.exec(source)?.[0] ?? '';
+    for (const name of ['home', 'calendar', 'flag-filled', 'mosque', 'check']) {
+      expect(line).not.toContain(`'${name}'`);
+    }
+  });
+
+  it('leaves BackLink with no mirroring of its own', () => {
+    const backLink = readFileSync(
+      join(__dirname, '..', 'components', 'back-link.tsx'),
+      'utf8',
+    );
+    expect(backLink).not.toContain('scaleX');
+    expect(backLink).not.toContain('I18nManager');
+  });
+});

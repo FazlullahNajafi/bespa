@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { View, type ColorValue } from 'react-native';
+import { I18nManager, View, type ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /**
@@ -65,6 +65,7 @@ const filled = (fill: ColorValue) => ({
   edit: (<><Path d="M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z" fill={fill}/></>),
   file: (<><Path d="M319-250h322v-60H319v60Zm0-170h322v-60H319v60ZM220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h361l219 219v521q0 24-18 42t-42 18H220Zm331-554v-186H220v680h520v-494H551ZM220-820v186-186 680-680Z" fill={fill}/></>),
   flag: (<><Path d="M200-120v-680h343l19 86h238v370H544l-18.93-85H260v309h-60Zm300-452Zm95 168h145v-250H511l-19-86H260v251h316l19 85Z" fill={fill}/></>),
+  'flag-filled': (<><Path d="M200-120v-680h343l19 86h238v370H544l-19-85H260v309h-60Z" fill={fill}/></>),
   globe: (<><Path d="M323-111.5Q250-143 196-197t-85-127.5Q80-398 80-482t31-156.5Q142-711 196-765t127-84.5Q396-880 480-880t157 30.5Q710-819 764-765t85 126.5Q880-566 880-482t-31 157.5Q818-251 764-197t-127 85.5Q564-80 480-80t-157-31.5ZM480-138q35-36 58.5-82.5T577-331H384q14 60 37.5 108t58.5 85Zm-85-12q-25-38-43-82t-30-99H172q38 71 88 111.5T395-150Zm171-1q72-23 129.5-69T788-331H639q-13 54-30.5 98T566-151ZM152-391h159q-3-27-3.5-48.5T307-482q0-25 1-44.5t4-43.5H152q-7 24-9.5 43t-2.5 45q0 26 2.5 46.5T152-391Zm221 0h215q4-31 5-50.5t1-40.5q0-20-1-38.5t-5-49.5H373q-4 31-5 49.5t-1 38.5q0 21 1 40.5t5 50.5Zm275 0h160q7-24 9.5-44.5T820-482q0-26-2.5-45t-9.5-43H649q3 35 4 53.5t1 34.5q0 22-1.5 41.5T648-391Zm-10-239h150q-33-69-90.5-115T565-810q25 37 42.5 80T638-630Zm-254 0h194q-11-53-37-102.5T480-820q-32 27-54 71t-42 119Zm-212 0h151q11-54 28-96.5t43-82.5q-75 19-131 64t-91 115Z" fill={fill}/></>),
   heart: (<><Path d="m480-121-41-37q-105.77-97.12-174.88-167.56Q195-396 154-451.5T96.5-552Q80-597 80-643q0-90.15 60.5-150.58Q201-854 290-854q57 0 105.5 27t84.5 78q42-54 89-79.5T670-854q89 0 149.5 60.42Q880-733.15 880-643q0 46-16.5 91T806-451.5Q765-396 695.88-325.56 626.77-255.12 521-158l-41 37Zm0-79q101.24-93 166.62-159.5Q712-426 750.5-476t54-89.14q15.5-39.13 15.5-77.72 0-66.14-42-108.64T670.22-794q-51.52 0-95.37 31.5T504-674h-49q-26-56-69.85-88-43.85-32-95.37-32Q224-794 182-751.5t-42 108.82q0 38.68 15.5 78.18 15.5 39.5 54 90T314-358q66 66 166 158Zm0-297Z" fill={fill}/></>),
   home: (<><Path d="M220-180h150v-250h220v250h150v-390L480-765 220-570v390Zm-60 60v-480l320-240 320 240v480H530v-250H430v250H160Zm320-353Z" fill={fill}/></>),
@@ -109,6 +110,9 @@ const stroked = (p: Stroke) => ({
 const MATERIAL_BOX = '0 -960 960 960';
 const BESPOKE_BOX = '0 0 24 24';
 
+/** Glyphs that point somewhere; see `gen-icons.py`. */
+const MIRROR_IN_RTL: ReadonlySet<string> = new Set(['arrow', 'back', 'chevron', 'logout', 'send']);
+
 export type IconName = keyof ReturnType<typeof filled> | keyof ReturnType<typeof stroked>;
 
 export function Icon({ name, size = 22, color, strokeWidth = 1.7, label }: IconProps) {
@@ -126,6 +130,10 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7, label }: IconP
     ? material[name as keyof typeof material]
     : bespoke[name as keyof typeof bespoke];
 
+  // A pointing glyph points the other way in a mirrored layout, and `react-native-svg`
+  // does not turn with it — only the boxes around it move.
+  const flip = I18nManager.isRTL && MIRROR_IN_RTL.has(name);
+
   return (
     <View
       // `aria-hidden`, not `importantForAccessibility`: react-native-svg and
@@ -133,6 +141,7 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7, label }: IconP
       aria-hidden={label ? undefined : true}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
+      style={flip ? { transform: [{ scaleX: -1 }] } : undefined}
     >
       <Svg width={size} height={size} viewBox={isMaterial ? MATERIAL_BOX : BESPOKE_BOX}>
         {glyph}

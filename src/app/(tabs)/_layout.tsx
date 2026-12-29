@@ -22,7 +22,7 @@ const TAB_ICON: Record<string, IconName> = {
   transport: 'car',
   // Was 'flag' — the old set had no calendar at all, so the Calendar tab flew a flag.
   calendar: 'calendar',
-  services: 'file',
+  community: 'people',
   profile: 'user',
 };
 export default function TabsLayout() {
@@ -78,7 +78,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />
         <Tabs.Screen name="transport" options={{ title: t('tabs.transport') }} />
         <Tabs.Screen name="calendar" options={{ title: t('tabs.calendar') }} />
-        <Tabs.Screen name="services" options={{ title: t('tabs.services') }} />
+        <Tabs.Screen name="community" options={{ title: t('tabs.community') }} />
         <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
       </Tabs>
     </BottomChromeProvider>

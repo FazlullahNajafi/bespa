@@ -15,8 +15,8 @@
     "home": "Home",
     "transport": "Transport",
     "calendar": "Calendar",
-    "services": "Services",
-    "profile": "Profile"
+    "profile": "Profile",
+    "community": "Community"
   },
   "auth": {
     "signIn": {
@@ -702,9 +702,6 @@
     "sourceStale": "The district's own page was last updated {{pageUpdated}}, so a landline may have changed. The short numbers do not change.",
     "openSource": "Open the district page"
   },
-  "services": {
-    "intro": "Emergency numbers are here now. The rest of this tab is still being built."
-  },
   "rides": {
     "title": "Rides",
     "tile": "Rides",
@@ -986,6 +983,29 @@
     "closed": {
       "muharram": "Returns in Muharram.",
       "eid": "Returns at Eid al-Fitr and Eid al-Adha."
+    }
+  },
+  "community": {
+    "intro": "Your village — who is here, what is happening, and where things are.",
+    "helplines": {
+      "title": "Emergency numbers",
+      "hint": "Police, ambulance, fire, and the numbers that work here."
+    },
+    "notices": {
+      "title": "Notices",
+      "hint": "What the panchayat and the district have announced."
+    },
+    "directory": {
+      "title": "Directory",
+      "hint": "People in your village, and how to reach the ones who said yes."
+    },
+    "places": {
+      "title": "Places",
+      "hint": "Shops, offices, clinics and mosques, with directions."
+    },
+    "gallery": {
+      "title": "Photos",
+      "hint": "Pictures of the village, added by the people who live here."
     }
   }
 }

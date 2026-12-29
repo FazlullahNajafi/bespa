@@ -56,8 +56,8 @@ const TILES: Tile[] = [
   { key: 'gallery', icon: 'image', labelKey: 'gallery.tile', href: '/gallery', tint: 'accent' },
   { key: 'places', icon: 'pin', labelKey: 'places.tile', href: '/places', tint: 'primary' },
   { key: 'transport', icon: 'car', labelKey: 'tabs.transport', href: '/(tabs)/transport', tint: 'primary' },
-  { key: 'calendar', icon: 'flag', labelKey: 'tabs.calendar', href: '/(tabs)/calendar', tint: 'accent' },
-  { key: 'services', icon: 'file', labelKey: 'tabs.services', href: '/(tabs)/services', tint: 'info' },
+  { key: 'calendar', icon: 'calendar', labelKey: 'tabs.calendar', href: '/(tabs)/calendar', tint: 'accent' },
+  { key: 'community', icon: 'people', labelKey: 'tabs.community', href: '/(tabs)/community', tint: 'info' },
 ];
 
 export default function HomeScreen() {

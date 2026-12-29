@@ -63,6 +63,10 @@ MATERIAL = {
     "moon": "dark_mode",
     "home": "home",
     "flag": "flag",
+    # Filled, for Muharram. An outlined flag reads as "report this" or a golf pin; the
+    # alams that stand on every roof and at every chowk through the month are solid
+    # black cloth, and an outline of one is not the same picture.
+    "flag-filled": "flag-fill",
     # The one the set never had, and the reason the Calendar tab flew a flag.
     "calendar": "calendar_month",
     "file": "description",
@@ -96,6 +100,18 @@ MATERIAL = {
     "sports": "sports_soccer",
 }
 
+# Glyphs that point somewhere, and so must be mirrored in a right-to-left layout.
+#
+# `react-native-svg` does not mirror with the layout — only the boxes around it move —
+# so a back arrow in Urdu kept pointing the way it does in English, which is forward.
+# `BackLink` flipped its own and nothing else did: the nine `chevron` drill-downs in
+# lists all pointed the wrong way, and a chevron is the one glyph in a row that says
+# which way it opens.
+#
+# Doing it in `Icon` rather than at each call site is the point. Every one of those nine
+# was a place someone had to remember, and nine out of ten of them did not.
+MIRROR_IN_RTL = {"back", "arrow", "chevron", "send", "logout"}
+
 # Kept from the design export: Material has no honest equivalent, and a near-miss here
 # misinforms rather than merely disappoints.
 BESPOKE = {
@@ -105,7 +121,7 @@ BESPOKE = {
 }
 
 HEADER = '''import type { ComponentProps } from 'react';
-import { View, type ColorValue } from 'react-native';
+import { I18nManager, View, type ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /**
@@ -164,6 +180,9 @@ FOOTER = '''});
 const MATERIAL_BOX = '0 -960 960 960';
 const BESPOKE_BOX = '0 0 24 24';
 
+/** Glyphs that point somewhere; see `gen-icons.py`. */
+const MIRROR_IN_RTL: ReadonlySet<string> = new Set(__MIRROR__);
+
 export type IconName = keyof ReturnType<typeof filled> | keyof ReturnType<typeof stroked>;
 
 export function Icon({ name, size = 22, color, strokeWidth = 1.7, label }: IconProps) {
@@ -181,6 +200,10 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7, label }: IconP
     ? material[name as keyof typeof material]
     : bespoke[name as keyof typeof bespoke];
 
+  // A pointing glyph points the other way in a mirrored layout, and `react-native-svg`
+  // does not turn with it — only the boxes around it move.
+  const flip = I18nManager.isRTL && MIRROR_IN_RTL.has(name);
+
   return (
     <View
       // `aria-hidden`, not `importantForAccessibility`: react-native-svg and
@@ -188,6 +211,7 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7, label }: IconP
       aria-hidden={label ? undefined : true}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
+      style={flip ? { transform: [{ scaleX: -1 }] } : undefined}
     >
       <Svg width={size} height={size} viewBox={isMaterial ? MATERIAL_BOX : BESPOKE_BOX}>
         {glyph}
@@ -231,7 +255,8 @@ def main() -> int:
     for name, jsx in sorted(BESPOKE.items()):
         key = f"'{name}'" if "-" in name else name
         lines.append(f"  {key}: ({jsx}),\n")
-    lines.append(FOOTER)
+    mirror = ", ".join(f"'{n}'" for n in sorted(MIRROR_IN_RTL))
+    lines.append(FOOTER.replace("__MIRROR__", f"[{mirror}]"))
 
     if missing:
         print("not found in the symbol set:", file=sys.stderr)

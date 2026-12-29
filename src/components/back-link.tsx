@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { Icon } from '@/components/icon';
@@ -30,11 +30,10 @@ export function BackLink() {
       hitSlop={space.sm}
       style={({ pressed }) => [styles.base, { opacity: pressed ? 0.6 : 1 }]}
     >
-      {/* The arrow points the way back, which in a mirrored layout is the other way.
-          `react-native-svg` does not mirror with the layout, so flip it here. */}
-      <View style={I18nManager.isRTL ? styles.mirrored : undefined}>
-        <Icon name="back" size={18} color={colors.primary} />
-      </View>
+      {/* The mirroring lives in `Icon` now, for every pointing glyph. This component
+          was flipping its own and was the only one that did — nine chevrons in lists
+          went on pointing the English way in Urdu. */}
+      <Icon name="back" size={18} color={colors.primary} />
       <Text style={[type.bodySmall, styles.label, { color: colors.primary }]}>
         {t('common.back')}
       </Text>
@@ -52,5 +51,4 @@ const styles = StyleSheet.create({
     paddingRight: space.sm,
   },
   label: { fontFamily: fontFamily.semibold, fontWeight: '600' },
-  mirrored: { transform: [{ scaleX: -1 }] },
 });

@@ -50,8 +50,9 @@ const ICON_OF: Record<ThemeChoice, IconName> = {
   dark: 'moon',
   seasonal: 'mountain',
   // A black flag, which is what Muharram looks like in Kargil — alams on every roof and
-  // at every chowk. A heart was borrowed from the "observance" idea and said nothing.
-  muharram: 'flag',
+  // at every chowk. Filled, not outlined: an outline reads as "report this" or a golf
+  // pin, and an alam is solid cloth. A heart was borrowed from the word "observance".
+  muharram: 'flag-filled',
   eid: 'spark',
 };
 
