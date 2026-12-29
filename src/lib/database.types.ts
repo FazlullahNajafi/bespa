@@ -2033,6 +2033,7 @@ export type Database = {
       geo_children: {
         Args: { parent?: string }
         Returns: {
+          child_count: number
           has_children: boolean
           id: string
           name_bft: string
