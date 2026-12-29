@@ -106,7 +106,29 @@ function startingLanguage(): Language {
 void i18n.use(initReactI18next).init({
   resources,
   lng: startingLanguage(),
-  fallbackLng: 'en',
+  /**
+   * **Purgi falls back through Urdu, not straight to English.**
+   *
+   * Seen on the device: with Perso-Arabic Purgi chosen — 9 strings of 837 — every
+   * other label came up in English, on a screen already set right-to-left and already
+   * drawing Nastaliq. A reader who reads Perso-Arabic almost certainly reads Urdu, and
+   * Urdu is 836 of 837 done. Sending them to English instead is sending them to a
+   * script they may not read at all, to say something that was already available in
+   * one they do.
+   *
+   * The Tibetan register goes the same way for the same reason — a Purgi speaker in
+   * Kargil reading Bhoti script reads Urdu long before English — and the Latin
+   * register does not, because its reader chose the Latin alphabet and Urdu's script
+   * would be the surprise there.
+   *
+   * English remains the last resort everywhere, because it is the only bundle that is
+   * complete by construction.
+   */
+  fallbackLng: {
+    'bft-Arab': ['ur', 'en'],
+    'bft-Tibt': ['ur', 'en'],
+    default: ['en'],
+  },
   interpolation: { escapeValue: false },
   returnNull: false,
 });

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { I18nManager } from 'react-native';
 
 import { applyLanguage, FACE_SET_OF, SCRIPT_OF, SUPPORTED, type Language } from './index';
@@ -50,5 +53,31 @@ describe('applyLanguage asks for a relaunch when one is owed', () => {
     // language switched to itself is the only no-op, and it must not demand a relaunch.
     applyLanguage('bft-Latn');
     expect(applyLanguage('bft-Latn').needsRestart).toBe(false);
+  });
+});
+
+/**
+ * Where a locale goes when it has no phrase of its own.
+ */
+describe('the fallback chain', () => {
+  const source = readFileSync(join(__dirname, 'index.ts'), 'utf8');
+
+  /**
+   * Found on the device. Perso-Arabic Purgi has 9 strings of 837, and every other
+   * label came up in English — on a screen already right-to-left and already drawing
+   * Nastaliq. Somebody who reads Perso-Arabic reads Urdu, and Urdu is 836 of 837 done.
+   */
+  it('sends the two Arabic-and-Tibetan registers through Urdu first', () => {
+    expect(source).toMatch(/'bft-Arab':\s*\['ur', 'en'\]/);
+    expect(source).toMatch(/'bft-Tibt':\s*\['ur', 'en'\]/);
+  });
+
+  /**
+   * Latin Purgi does not. Its reader chose the Latin alphabet; Urdu's script would be
+   * the surprise there, not the help.
+   */
+  it('leaves Latin Purgi on English', () => {
+    expect(source).not.toMatch(/'bft-Latn':\s*\['ur'/);
+    expect(source).toMatch(/default:\s*\['en'\]/);
   });
 });
