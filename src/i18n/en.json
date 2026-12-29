@@ -338,7 +338,7 @@
   },
   "language": {
     "title": "Choose your language",
-    "intro": "Anything not yet translated stays in English, so nothing disappears.",
+    "intro": "Anything not yet translated falls back to Urdu or English, so nothing disappears.",
     "progress": "{{done}} of {{total}} translated",
     "complete": "Fully translated",
     "none": "Not translated yet",
