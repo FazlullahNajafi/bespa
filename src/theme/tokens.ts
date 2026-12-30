@@ -525,29 +525,34 @@ function forScript(step: Step): Step {
  *
  * The size is named only where it has to be. React Navigation's own default is a touch
  * under 12pt, and naming 12 outright once truncated "Transport" to "Transpo…" — five
- * labels across a phone have no room to spare — so Latin keeps the default and the two
- * tall scripts get a size chosen against their own metrics.
+ * labels across a phone have no room to spare in Latin.
  *
- * **Those metrics are the OS/2 win ones, not hhea's.** This was got wrong once and the
- * device showed it: with `lineHeight: 28` on an 11pt label the ک of کمیونٹی and کیلنڈر
- * lost its upper stroke and read as ل, and گھر read as ہر. Nastaliq reports
- * `hhea` ascent 1904 / descent −596 — a tidy 2.5 em — while `OS/2` reports
- * usWinAscent 1904 / usWinDescent **1382**, which is 3.29 em, and the glyph bounding
- * box agrees at 3.19. Android lays the line out from the win metrics, and React
- * Native's line-height span *shrinks* ascent and descent to fit whatever `lineHeight`
- * says. Ask for less than the face needs and it does not overflow — it crops, evenly,
- * top and bottom.
+ * **Nastaliq has room, and needed size rather than space.** This was got wrong twice on
+ * the way here. The labels came up with the ک of کمیونٹی and کیلنڈر reading as ل, and
+ * گھر reading as ہر, which looks exactly like a glyph cut off at the top — so the first
+ * two attempts grew the line box, once to the hhea span and once to the larger OS/2 win
+ * span, and the letters stayed wrong.
  *
- * Which is why the first attempt looked plausible and failed: a 28px box is comfortably
- * more than hhea's 27.5, and four pixels short at each end of what the font actually
- * draws. 36 is 3.29 em at 11pt.
+ * Shaping the actual words says why. `کمیونٹی` is twelve glyphs whose ink reaches 1.68
+ * em above the baseline and 0.34 below — 2.02 em in total, comfortably inside hhea's
+ * 1.90 em of ascent. Nothing was ever being clipped. What distinguishes ک from ل in
+ * Nastaliq is the sarkash, a hairline diagonal maybe a fifth of the kaf's height, and
+ * the kaf at 11pt is 11.4px tall. The stroke was about two pixels and disappeared into
+ * the antialiasing. It was not missing. It was unresolvable.
+ *
+ * So the fix is 15pt, and the room was there all along: shaped at 16pt the widest of
+ * the five labels (پروفائل) is 43dp against 56dp of usable tab width, because Nastaliq
+ * is far more compact horizontally than Latin. 11 was timid rather than careful.
+ *
+ * The line box is hhea's 2.5 em over that size, which is the figure `LINE_HEIGHT.arabic`
+ * has always used for body text and which these words fit inside with 0.5 em to spare.
  */
 export const tabLabel = {
   style:
     SCRIPT === 'arabic'
-      ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 37 }
+      ? { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 38 }
       : SCRIPT === 'tibetan'
-        ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 19 }
+        ? { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 37 }
         : { fontFamily: fontFamily.medium },
   /** Added to the bar's height, over and above the bottom inset. */
   extraHeight: SCRIPT === 'arabic' ? 22 : SCRIPT === 'tibetan' ? 22 : 0,

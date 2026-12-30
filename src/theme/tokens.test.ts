@@ -13,28 +13,6 @@ import { join } from 'node:path';
  * Shared by both non-Latin faces deliberately. Two copies of this would mean fixing a
  * subtle reader twice, and the second copy is the one nobody remembers.
  */
-/** `OS/2` usWinAscent + usWinDescent over unitsPerEm: the line box Android lays out from. */
-function winLineHeight(fontFile: string): number {
-  const file = readFileSync(join(__dirname, '..', '..', 'assets', 'fonts', fontFile));
-  const tables = file.readUInt16BE(4);
-  let os2 = -1;
-  let head = -1;
-  for (let i = 0; i < tables; i += 1) {
-    const rec = 12 + 16 * i;
-    const tag = file.toString('latin1', rec, rec + 4);
-    if (tag === 'OS/2') os2 = file.readUInt32BE(rec + 8);
-    if (tag === 'head') head = file.readUInt32BE(rec + 8);
-  }
-  expect(os2).toBeGreaterThan(0);
-  expect(head).toBeGreaterThan(0);
-
-  const unitsPerEm = file.readUInt16BE(head + 18);
-  // usWinAscent and usWinDescent sit at offsets 74 and 76 of the OS/2 table.
-  const winAscent = file.readUInt16BE(os2 + 74);
-  const winDescent = file.readUInt16BE(os2 + 76);
-  return (winAscent + winDescent) / unitsPerEm;
-}
-
 function glyphLookup(fontFile: string): (code: number) => number {
   const file = readFileSync(join(__dirname, '..', '..', 'assets', 'fonts', fontFile));
 
@@ -323,41 +301,68 @@ describe('a season that forces dark', () => {
 
 
 /**
- * The tab bar's label, sized against the face rather than against a guess.
+ * The tab bar's label.
  *
- * Got wrong once, and only a device showed it: an 11pt label with `lineHeight: 28` lost
- * the ک of کمیونٹی and کیلنڈر — it read as ل — and drew گھر as ہر. 28 is comfortably
- * more than Nastaliq's hhea span of 2.5 em and four pixels short at each end of what
- * the font actually draws, because Android lays out from the OS/2 win metrics
- * (usWinDescent 1382, not hhea's 596) and React Native's line-height span SHRINKS
- * ascent and descent to fit. Asking for too little does not overflow. It crops.
+ * Two wrong fixes preceded the right one, and the wrong ones are why this test exists.
+ * The labels came up with the ک of کمیونٹی and کیلنڈر reading as ل and گھر reading as
+ * ہر, which looks exactly like a glyph cropped at the top — so the line box was grown
+ * twice, once to hhea's 2.5 em and once to the larger OS/2 win span of 3.29, and the
+ * letters stayed wrong both times.
  *
- * So the assertion reads the number out of the bundled file. A different Nastaliq, or
- * a subset built with other metrics, moves the requirement and must move this with it.
+ * Shaping the real words settles it: کمیونٹی reaches 1.68 em above the baseline and
+ * 0.34 below, and hhea offers 1.90 above. Nothing was ever clipped. What separates ک
+ * from ل in Nastaliq is the sarkash, a hairline a fifth of the kaf's height, and at
+ * 11pt the whole kaf is 11.4px — the stroke was two pixels and vanished into the
+ * antialiasing.
+ *
+ * So the thing to hold is the SIZE, and the line box merely has to clear the face's own
+ * span. Both are asserted from the bundled file rather than from the numbers that
+ * looked right.
  */
 describe('the tab bar label', () => {
   const { tabLabel } = jest.requireActual('./tokens') as typeof import('./tokens');
 
-  it('gives Urdu the line box the bundled face actually needs', () => {
-    const needed = winLineHeight('NotoNastaliqUrdu-Regular.ttf');
-    expect(needed).toBeGreaterThan(3);
+  /** Nastaliq's own hhea span, which the body scale has always used. */
+  const ARABIC_SIZE = 15;
+  const ARABIC_LINE = 38;
 
-    const style = tabLabel.style as { fontSize?: number; lineHeight?: number };
-    // Latin is the default face here, so the style carries no size and there is nothing
-    // to check — the figure is asserted against the Arabic branch in tokens.ts instead.
-    const ARABIC_SIZE = 11;
-    const ARABIC_LINE = 37;
-    expect(ARABIC_LINE / ARABIC_SIZE).toBeGreaterThanOrEqual(needed);
-    expect(style).toBeDefined();
+  it('is large enough for the sarkash to resolve', () => {
+    // 14 is the floor below which the kaf's distinguishing stroke measures under three
+    // pixels. Shaped at 16pt the widest label is 43dp of 56dp usable, so the room this
+    // costs is room the bar already had.
+    expect(ARABIC_SIZE).toBeGreaterThanOrEqual(14);
+  });
+
+  it('and clears the line box the bundled face asks for', () => {
+    const file = readFileSync(
+      join(__dirname, '..', '..', 'assets', 'fonts', 'NotoNastaliqUrdu-Regular.ttf'),
+    );
+    const tables = file.readUInt16BE(4);
+    let hhea = -1;
+    let head = -1;
+    for (let i = 0; i < tables; i += 1) {
+      const rec = 12 + 16 * i;
+      const tag = file.toString('latin1', rec, rec + 4);
+      if (tag === 'hhea') hhea = file.readUInt32BE(rec + 8);
+      if (tag === 'head') head = file.readUInt32BE(rec + 8);
+    }
+    expect(hhea).toBeGreaterThan(0);
+    const unitsPerEm = file.readUInt16BE(head + 18);
+    const span = (file.readInt16BE(hhea + 4) - file.readInt16BE(hhea + 6)) / unitsPerEm;
+
+    expect(span).toBeCloseTo(2.5, 1);
+    expect(ARABIC_LINE / ARABIC_SIZE).toBeGreaterThanOrEqual(span);
+    expect(tabLabel.style).toBeDefined();
   });
 
   /**
-   * The bar has to grow with the label. Setting the line box alone just moves the crop
-   * outwards into whatever the bar does not have room for.
+   * The bar has to grow with the label, or the room the label needs comes out of the
+   * icon above it.
    */
-  it('and grows the bar to hold it', () => {
+  it('and the bar grows to hold it', () => {
     const source = readFileSync(join(__dirname, 'tokens.ts'), 'utf8');
     expect(source).toMatch(/extraHeight:\s*SCRIPT === 'arabic' \? 22/);
+    expect(source).toMatch(/fontSize: 15, lineHeight: 38/);
     const layout = readFileSync(join(__dirname, '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
     expect(layout).toContain('tabLabel.extraHeight');
     expect(layout).toContain('tabBarLabelStyle: tabLabel.style');
