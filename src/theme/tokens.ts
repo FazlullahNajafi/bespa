@@ -527,16 +527,30 @@ function forScript(step: Step): Step {
  * under 12pt, and naming 12 outright once truncated "Transport" to "Transpo…" — five
  * labels across a phone have no room to spare — so Latin keeps the default and the two
  * tall scripts get a size chosen against their own metrics.
+ *
+ * **Those metrics are the OS/2 win ones, not hhea's.** This was got wrong once and the
+ * device showed it: with `lineHeight: 28` on an 11pt label the ک of کمیونٹی and کیلنڈر
+ * lost its upper stroke and read as ل, and گھر read as ہر. Nastaliq reports
+ * `hhea` ascent 1904 / descent −596 — a tidy 2.5 em — while `OS/2` reports
+ * usWinAscent 1904 / usWinDescent **1382**, which is 3.29 em, and the glyph bounding
+ * box agrees at 3.19. Android lays the line out from the win metrics, and React
+ * Native's line-height span *shrinks* ascent and descent to fit whatever `lineHeight`
+ * says. Ask for less than the face needs and it does not overflow — it crops, evenly,
+ * top and bottom.
+ *
+ * Which is why the first attempt looked plausible and failed: a 28px box is comfortably
+ * more than hhea's 27.5, and four pixels short at each end of what the font actually
+ * draws. 36 is 3.29 em at 11pt.
  */
 export const tabLabel = {
   style:
     SCRIPT === 'arabic'
-      ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 28 }
+      ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 37 }
       : SCRIPT === 'tibetan'
         ? { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 19 }
         : { fontFamily: fontFamily.medium },
   /** Added to the bar's height, over and above the bottom inset. */
-  extraHeight: SCRIPT === 'arabic' ? 16 : SCRIPT === 'tibetan' ? 18 : 0,
+  extraHeight: SCRIPT === 'arabic' ? 22 : SCRIPT === 'tibetan' ? 22 : 0,
 } as const;
 
 export const type = {
