@@ -359,10 +359,29 @@ describe('the tab bar label', () => {
    * The bar has to grow with the label, or the room the label needs comes out of the
    * icon above it.
    */
+
+  /**
+   * Nastaliq's initial kaf and gaf overhang the cursor they advance to: shaped at 15pt
+   * `گھر` advances 15.1dp and its ink reaches 5.5dp past that, with `کمیونٹی` and
+   * `کیلنڈر` the same. A Text view is measured from the advance, so without padding the
+   * label clips its own first letter — گ loses the second of its two strokes and reads
+   * as ک — while the tab around it is still half empty.
+   *
+   * Three attempts at this checked that the word fits the TAB. That is a different
+   * question from whether it fits the VIEW, and only the second one clips.
+   */
+  it('and pads the overhang Nastaliq draws past its advance', () => {
+    const style = tabLabel.style as { paddingHorizontal?: number };
+    const source = readFileSync(join(__dirname, 'tokens.ts'), 'utf8');
+    // The Arabic branch, whichever branch this run compiled.
+    expect(source).toMatch(/SCRIPT === 'arabic'[\s\S]{0,120}paddingHorizontal: 6/);
+    expect(style).toBeDefined();
+  });
+
   it('and the bar grows to hold it', () => {
     const source = readFileSync(join(__dirname, 'tokens.ts'), 'utf8');
     expect(source).toMatch(/extraHeight:\s*SCRIPT === 'arabic' \? 22/);
-    expect(source).toMatch(/fontSize: 15, lineHeight: 38/);
+    expect(source).toMatch(/fontSize: 15, lineHeight: 38, paddingHorizontal: 6/);
     const layout = readFileSync(join(__dirname, '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
     expect(layout).toContain('tabLabel.extraHeight');
     expect(layout).toContain('tabBarLabelStyle: tabLabel.style');

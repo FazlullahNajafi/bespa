@@ -546,13 +546,25 @@ function forScript(step: Step): Step {
  *
  * The line box is hhea's 2.5 em over that size, which is the figure `LINE_HEIGHT.arabic`
  * has always used for body text and which these words fit inside with 0.5 em to spare.
+ *
+ * **And the horizontal padding is not decoration — it is what stops the view clipping
+ * its own glyph.** Nastaliq's initial kaf and gaf sweep up and to the right well past
+ * where the cursor lands: shaped at 15pt, `گھر` advances 15.1dp while its ink reaches
+ * 5.5dp beyond that and 3.0dp before it, and `کمیونٹی` and `کیلنڈر` overhang by the
+ * same 5.5. A Text view is measured from the advance, so the overhang falls outside the
+ * box and is cut — by the label itself, with the tab around it still half empty.
+ *
+ * That is the thing three attempts here missed. Checking that the word fits the tab
+ * answers a different question from whether it fits the view drawing it, and only the
+ * second one clips. 6dp covers both sides with room to spare, and padding rather than a
+ * leading space because a space would be read out by TalkBack as part of the tab's name.
  */
 export const tabLabel = {
   style:
     SCRIPT === 'arabic'
-      ? { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 38 }
+      ? { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 38, paddingHorizontal: 6 }
       : SCRIPT === 'tibetan'
-        ? { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 37 }
+        ? { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 37, paddingHorizontal: 4 }
         : { fontFamily: fontFamily.medium },
   /** Added to the bar's height, over and above the bottom inset. */
   extraHeight: SCRIPT === 'arabic' ? 22 : SCRIPT === 'tibetan' ? 22 : 0,
