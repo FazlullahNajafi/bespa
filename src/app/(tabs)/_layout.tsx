@@ -84,7 +84,9 @@ export default function TabsLayout() {
           // body size, and the kaf draws in full. Passing a component here gets the same
           // plain Text, so it draws in full too.
           tabBarLabel: ({ color, children }) => (
-            <Text style={[tabLabel.style, { color }]}>{children}</Text>
+            <Text numberOfLines={tabLabel.lines} style={[tabLabel.style, { color }]}>
+              {children}
+            </Text>
           ),
           // Without this React Navigation renders its own placeholder, which on Android is
           // an unmapped glyph (tofu) that also leaks into the tab's accessibility label.

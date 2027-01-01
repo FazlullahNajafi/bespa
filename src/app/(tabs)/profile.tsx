@@ -196,7 +196,23 @@ const styles = StyleSheet.create({
   identityText: { flex: 1, gap: 2 },
   factRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   factLabel: { flexShrink: 0 },
-  factValue: { flex: 1, textAlign: 'right', fontFamily: fontFamily.semibold, fontWeight: '600' },
+  /**
+   * `marginStart: 'auto'` rather than `flex: 1`, and the difference is two lines of
+   * Urdu. `flex: 1` sets a flex basis of 0 and grows into the row's free space, so the
+   * value claimed it before the label was laid out: measured on the device, `آپ کا
+   * گاؤں` was given 116px where it needs about 200 and wrapped onto a second line,
+   * while `Gongma Minjee` sat in 404px with the gap between them empty.
+   *
+   * An auto margin absorbs the slack instead of an item growing into it, so both keep
+   * their content width and the value still sits at the far end. `flexShrink: 1` is
+   * what yields if a long village name and a long label genuinely do not fit, and it
+   * yields on the Latin side, where wrapping costs nothing — a wrapped Nastaliq label
+   * is the thing to avoid.
+   *
+   * `textAlign: 'right'` is gone with it: it was a physical direction that did not
+   * mirror, and with the box now hugging its text there is nothing left to align.
+   */
+  factValue: { flexShrink: 1, marginStart: 'auto', fontFamily: fontFamily.semibold, fontWeight: '600' },
   phoneBlock: { gap: space.xs },
   phoneValueRow: {
     flexDirection: 'row',

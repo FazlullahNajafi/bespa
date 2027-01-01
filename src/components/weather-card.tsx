@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 import { Icon } from '@/components/icon';
 import { conditionOf, useWeather, type WeatherDay } from '@/api/weather';
 import { ltr } from '@/lib/bidi';
-import { fontFamily, radius, space, type } from '@/theme/tokens';
+import { fontFamily, lineFor, radius, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
 
 type Props = {
@@ -130,7 +130,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   glyph: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   reading: { flex: 1, gap: 2 },
-  temp: { fontFamily: fontFamily.semibold, fontSize: 30, lineHeight: 34 },
+  // `lineFor`, not 34: in Urdu this is Nastaliq, which asks for 2.5 em and has its
+  // digits cut at Latin's ratio. The temperature is the one number on this screen
+  // that has to be readable at a glance.
+  temp: { fontFamily: fontFamily.semibold, fontSize: 30, lineHeight: lineFor(30) },
   feels: { alignItems: 'flex-end', gap: 2 },
   feelsValue: { fontFamily: fontFamily.semibold, fontWeight: '600' },
   strip: {

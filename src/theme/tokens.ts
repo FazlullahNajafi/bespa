@@ -498,6 +498,21 @@ const LINE_HEIGHT: Record<typeof SCRIPT, number | null> = {
  * error as far as a reader is concerned. Tibetan stacks rather than joins and is
  * likewise not helped by it.
  */
+/**
+ * The line height a font size needs in the active script.
+ *
+ * `type.*` gets this through `forScript`, but a handful of styles set their own size
+ * outside the scale — the weather card's 30pt temperature, the month grid's two date
+ * sizes — and those were left on Latin's ratio. Nastaliq asks for 2.5 em because it
+ * descends steeply and diagonally; at Latin's 1.13 the temperature is cut.
+ *
+ * Any local style that names a `fontSize` needs this rather than a number.
+ */
+export function lineFor(fontSize: number): number {
+  const multiple = LINE_HEIGHT[SCRIPT];
+  return multiple === null ? Math.round(fontSize * 1.4) : Math.round(fontSize * multiple);
+}
+
 function forScript(step: Step): Step {
   const multiple = LINE_HEIGHT[SCRIPT];
   if (multiple === null) return step;
@@ -509,61 +524,37 @@ function forScript(step: Step): Step {
 /**
  * The tab bar's label, and what the bar has to grow by to hold it.
  *
- * Seen on the device in Urdu: the ک of کمیونٹی and کیلنڈر was cut off at the top and
- * the ن of نَنگ at the bottom. Nastaliq is not a tall face by accident — its own
- * metrics ask for a line box of 2.5 em (1904 up, 596 down on a 1000 unit em) — and a
- * tab bar built for Latin gives it the ~1.2 em that DM Sans needs. The letter does not
- * fail to fit; it is drawn and then clipped by the bar above and below it.
+ * In Urdu the ک of کمیونٹی and کیلنڈر drew without its long rising stroke, so the word
+ * read as لمیونٹی, and گھر read as ہر. A kaf stripped of that stroke is a lam, so the
+ * label did not look damaged — it looked like a different word.
  *
- * That is worse than it sounds. A clipped ک and a گ differ only in the stroke that was
- * cut away, so the label does not read as damaged — it reads as a different word.
+ * **The cause is `numberOfLines: 1`, which React Navigation's own Label sets.** On
+ * Android that lays the text out as a single ellipsizing line measured by ADVANCE
+ * WIDTH, and Nastaliq's initial kaf and gaf sweep up and to the right well past the
+ * cursor they advance to — 5.5dp past it at 15pt, shaped. The overhang falls outside
+ * the layout box and is cut. So `(tabs)/_layout.tsx` passes a component rather than a
+ * string, which gets a plain Text and no such constraint.
  *
- * Two things are needed together. A line box the script actually asks for, and a bar
- * tall enough to contain it: setting the first alone just moves the clipping outwards,
- * because the bar is `tap + 12 + inset` and that was already full with an icon and a
- * Latin label.
+ * Five fixes preceded that one and every one was wrong, because the same cut looks
+ * exactly like a box too small: the line box was grown to 28, then 37, then 38, 6dp of
+ * horizontal padding was added, and finally the line height was dropped on the theory
+ * that naming one made React Native clamp the drawable top. The rendered pixels came
+ * back byte-identical through all of it. Padding was never going to help — it grows
+ * the View, not the layout inside it.
  *
- * The size is named only where it has to be. React Navigation's own default is a touch
- * under 12pt, and naming 12 outright once truncated "Transport" to "Transpo…" — five
- * labels across a phone have no room to spare in Latin.
+ * What found it was `کل` in the weather card: same font, same device, same screen, a
+ * plain Text at body size, and the kaf draws in full. That ruled out the font, the
+ * size, the shaper and the string in one image and left only the component.
  *
- * **Nastaliq has room, and needed size rather than space.** This was got wrong twice on
- * the way here. The labels came up with the ک of کمیونٹی and کیلنڈر reading as ل, and
- * گھر reading as ہر, which looks exactly like a glyph cut off at the top — so the first
- * two attempts grew the line box, once to the hhea span and once to the larger OS/2 win
- * span, and the letters stayed wrong.
+ * Two things are still needed beyond that. **Size**, because at 11pt Nastaliq's detail
+ * is under three pixels and mushes — 15pt costs room the bar already had, since shaped
+ * at 16pt the widest label (پروفائل) is 43dp against 56dp usable. And **a taller bar**,
+ * because the line the face asks for does not fit `tap + 12 + inset`, which was already
+ * full with an icon and a Latin label.
  *
- * Shaping the actual words says why. `کمیونٹی` is twelve glyphs whose ink reaches 1.68
- * em above the baseline and 0.34 below — 2.02 em in total, comfortably inside hhea's
- * 1.90 em of ascent. Nothing was ever being clipped. What distinguishes ک from ل in
- * Nastaliq is the sarkash, a hairline diagonal maybe a fifth of the kaf's height, and
- * the kaf at 11pt is 11.4px tall. The stroke was about two pixels and disappeared into
- * the antialiasing. It was not missing. It was unresolvable.
- *
- * So the fix is 15pt, and the room was there all along: shaped at 16pt the widest of
- * the five labels (پروفائل) is 43dp against 56dp of usable tab width, because Nastaliq
- * is far more compact horizontally than Latin. 11 was timid rather than careful.
- *
- * The line box is hhea's 2.5 em over that size, which is the figure `LINE_HEIGHT.arabic`
- * has always used for body text and which these words fit inside with 0.5 em to spare.
- *
- * **And then the fourth attempt: naming no line height at all.** Growing the box did
- * nothing, and neither did 6dp of horizontal padding for the overhang — the rendered
- * pixels came back byte-identical. What the device showed was the kaf drawn without
- * its long rising stroke, with clear tab-bar background above and to the right of it,
- * so nothing outside the label was doing the cutting.
- *
- * Setting a line height is itself the cut. React Native wraps the text in a span that
- * forces the line into the height asked for, and when the font's own top-to-bottom
- * span is larger it clamps the drawable area above the baseline to make room. Nastaliq
- * spans 3.28 em between those metrics — far beyond any line height chosen here — so
- * every value tried, 28, 37 and 38, clamped the top away, and the kaf reaches 1.68 em
- * up. The same word at 28pt in a heading, with no line height named, draws the stroke
- * in full on the same device and the same font, which is what gives this away.
- *
- * So the Arabic branch names a size and nothing else, and the bar is given 30dp for
- * the taller line the font asks for. The figure that matters is no longer a line
- * height to get right; it is the absence of one.
+ * Latin has to name its own size here, which it never used to. React Navigation applied
+ * `fontSize: 10` through the Label that is no longer used, so Latin fell back to React
+ * Native's 14pt default and "Transport" and "Community" wrapped onto two lines.
  */
 export const tabLabel = {
   style:
@@ -571,9 +562,24 @@ export const tabLabel = {
       ? { fontFamily: fontFamily.medium, fontSize: 15 }
       : SCRIPT === 'tibetan'
         ? { fontFamily: fontFamily.medium, fontSize: 13 }
-        : { fontFamily: fontFamily.medium },
+        : // Latin has to name its size now, where it never used to. React Navigation
+          // applies `fontSize: 10` through its own Label, and passing a component
+          // instead of a string — which is what stops Nastaliq being clipped — means
+          // that style is never applied and React Native's own 14pt default takes
+          // over. At 14 "Transport" and "Community" no longer fit a fifth of a phone
+          // and wrapped to two lines.
+          { fontFamily: fontFamily.medium, fontSize: 11 },
   /** Added to the bar's height, over and above the bottom inset. */
   extraHeight: SCRIPT === 'arabic' ? 30 : SCRIPT === 'tibetan' ? 26 : 0,
+  /**
+   * One line for Latin and Tibetan, unconstrained for Nastaliq.
+   *
+   * `numberOfLines: 1` is what was cutting the kaf: it lays the text out as a single
+   * ellipsizing line measured by advance width, and Nastaliq's initial kaf and gaf
+   * overhang that by 5.5dp. Latin has no such overhang and does need the constraint,
+   * because a word too long for the tab wraps instead of being cut.
+   */
+  lines: SCRIPT === 'arabic' ? undefined : (1 as const),
 } as const;
 
 export const type = {

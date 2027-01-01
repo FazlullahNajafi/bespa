@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { toHijri } from '@/lib/hijri';
-import { fontFamily, radius, space, type } from '@/theme/tokens';
+import { fontFamily, lineFor, radius, space, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
 
 /**
@@ -180,9 +180,9 @@ const styles = StyleSheet.create({
   // Seven to a row, and tall enough for two numbers and a dot inside a 44pt target.
   cell: { width: `${100 / 7}%`, height: 52, alignItems: 'center', justifyContent: 'center' },
   day: { borderRadius: radius.card, borderWidth: 1.5 },
-  gregorian: { fontFamily: fontFamily.semibold, lineHeight: 18 },
+  gregorian: { fontFamily: fontFamily.semibold, lineHeight: lineFor(13) },
   // `includeFontPadding: false` removes Android's extra ascent/descent box, which is what
   // made two digits at 12pt need more room than the cell had.
-  hijri: { lineHeight: 13, includeFontPadding: false },
+  hijri: { lineHeight: lineFor(10), includeFontPadding: false },
   dot: { width: 5, height: 5, borderRadius: 2.5, marginTop: 2 },
 });

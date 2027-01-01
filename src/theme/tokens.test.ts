@@ -381,6 +381,21 @@ describe('the tab bar label', () => {
   it('and renders the label itself, to escape numberOfLines', () => {
     const layout = readFileSync(join(__dirname, '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
     expect(layout).toMatch(/tabBarLabel:\s*\(\{ color, children \}\)/);
-    expect(layout).toMatch(/<Text style=\{\[tabLabel\.style/);
+    expect(layout).toMatch(/numberOfLines=\{tabLabel\.lines\}/);
+  });
+
+  /**
+   * Passing a component means React Navigation's own Label styles never apply, and
+   * `fontSize: 10` was one of them — so Latin fell back to React Native's 14pt default
+   * and "Transport" and "Community" wrapped to two lines in a fifth of a phone. Latin
+   * names its own size now, and keeps the single line Nastaliq has to do without.
+   */
+  it('and keeps Latin on one line at a size that fits the tab', () => {
+    const latin = source.slice(
+      source.indexOf('tibetan', source.indexOf('export const tabLabel')),
+      source.indexOf('extraHeight', source.indexOf('export const tabLabel')),
+    );
+    expect(latin).toMatch(/fontSize: 11/);
+    expect(source).toMatch(/lines: SCRIPT === 'arabic' \? undefined : \(1 as const\)/);
   });
 });
