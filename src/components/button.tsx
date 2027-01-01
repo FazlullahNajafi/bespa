@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fontFamily, layout, radius, type } from '@/theme/tokens';
 import { useColors } from '@/theme/use-scheme';
@@ -98,7 +98,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   content: {
-    flexDirection: 'row',
+    // Left to right even in Urdu, so the icon follows the text and sits on the left —
+    // see the note in `list-row.tsx`. Android would otherwise mirror this and put the
+    // icon before the text, on the right.
+    flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
     gap: 8,
   },

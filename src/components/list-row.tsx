@@ -85,6 +85,7 @@ export function ListRow({
       style={({ pressed }) => [
         styles.base,
         {
+          flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row',
           backgroundColor: selected ? colors.infoSurface : colors.surface,
           borderColor: selected ? colors.primary : colors.borderSoft,
           opacity: pressed && onPress ? 0.85 : 1,
@@ -135,7 +136,20 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
+/**
+ * **In Urdu the row is laid out left to right, on purpose.**
+ *
+ * Android mirrors a `row` under `forceRTL`, which put the leading icon on the right and
+ * the chevron on the left. That is the standard reading of RTL and it is not what was
+ * wanted here: asked directly, the answer was that every icon should follow the Urdu
+ * text, icons in list rows included — so the icon sits left and the chevron right, as
+ * in English, while the text inside stays right-aligned.
+ *
+ * `row-reverse` is how that is said under a mirrored layout: it cancels the mirroring
+ * for this row alone and leaves the rest of the app's direction untouched.
+ */
   base: {
+    // Set per render above; this is the left-to-right default.
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,

@@ -181,3 +181,31 @@ describe('icons that point somewhere', () => {
     expect(backLink).not.toContain('I18nManager');
   });
 });
+
+/**
+ * Urdu rows are laid out left to right on purpose.
+ *
+ * Android mirrors a `row` under `forceRTL`, which puts a leading icon on the right and
+ * the chevron on the left. That is the standard reading of RTL and it is not what was
+ * asked for: every icon should follow the Urdu text, list rows included, so the icon
+ * sits left and the chevron right while the text inside stays right-aligned.
+ *
+ * Asserted because `row-reverse` reads like a mistake to anyone who knows RTL, and the
+ * obvious "fix" would put it back.
+ */
+describe('rows that hold an icon beside text', () => {
+  const read = (p: string) =>
+    readFileSync(join(__dirname, '..', ...p.split('/')), 'utf8');
+
+  it.each([
+    ['components/list-row.tsx'],
+    ['components/button.tsx'],
+    ['app/(tabs)/profile.tsx'],
+  ])('%s lays out left to right even in Urdu', (file) => {
+    expect(read(file)).toMatch(/I18nManager\.isRTL \? 'row-reverse' : 'row'/);
+  });
+
+  it('and the list row still aligns its text to the layout', () => {
+    expect(read('components/list-row.tsx')).toMatch(/I18nManager\.isRTL \? \('right' as const\)/);
+  });
+});

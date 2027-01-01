@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { I18nManager, StyleSheet, Text, View } from 'react-native';
 
 import i18n, { useTranslation } from '@/i18n';
 import { Avatar } from '@/components/avatar';
@@ -194,7 +194,12 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   identityText: { flex: 1, gap: 2 },
-  factRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  factRow: {
+    // Icon on the left in Urdu too, as in `list-row.tsx`.
+    flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
   factLabel: { flexShrink: 0 },
   /**
    * `marginStart: 'auto'` rather than `flex: 1`, and the difference is two lines of
