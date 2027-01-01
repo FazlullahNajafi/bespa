@@ -547,27 +547,33 @@ function forScript(step: Step): Step {
  * The line box is hhea's 2.5 em over that size, which is the figure `LINE_HEIGHT.arabic`
  * has always used for body text and which these words fit inside with 0.5 em to spare.
  *
- * **And the horizontal padding is not decoration — it is what stops the view clipping
- * its own glyph.** Nastaliq's initial kaf and gaf sweep up and to the right well past
- * where the cursor lands: shaped at 15pt, `گھر` advances 15.1dp while its ink reaches
- * 5.5dp beyond that and 3.0dp before it, and `کمیونٹی` and `کیلنڈر` overhang by the
- * same 5.5. A Text view is measured from the advance, so the overhang falls outside the
- * box and is cut — by the label itself, with the tab around it still half empty.
+ * **And then the fourth attempt: naming no line height at all.** Growing the box did
+ * nothing, and neither did 6dp of horizontal padding for the overhang — the rendered
+ * pixels came back byte-identical. What the device showed was the kaf drawn without
+ * its long rising stroke, with clear tab-bar background above and to the right of it,
+ * so nothing outside the label was doing the cutting.
  *
- * That is the thing three attempts here missed. Checking that the word fits the tab
- * answers a different question from whether it fits the view drawing it, and only the
- * second one clips. 6dp covers both sides with room to spare, and padding rather than a
- * leading space because a space would be read out by TalkBack as part of the tab's name.
+ * Setting a line height is itself the cut. React Native wraps the text in a span that
+ * forces the line into the height asked for, and when the font's own top-to-bottom
+ * span is larger it clamps the drawable area above the baseline to make room. Nastaliq
+ * spans 3.28 em between those metrics — far beyond any line height chosen here — so
+ * every value tried, 28, 37 and 38, clamped the top away, and the kaf reaches 1.68 em
+ * up. The same word at 28pt in a heading, with no line height named, draws the stroke
+ * in full on the same device and the same font, which is what gives this away.
+ *
+ * So the Arabic branch names a size and nothing else, and the bar is given 30dp for
+ * the taller line the font asks for. The figure that matters is no longer a line
+ * height to get right; it is the absence of one.
  */
 export const tabLabel = {
   style:
     SCRIPT === 'arabic'
-      ? { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 38, paddingHorizontal: 6 }
+      ? { fontFamily: fontFamily.medium, fontSize: 15 }
       : SCRIPT === 'tibetan'
-        ? { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 37, paddingHorizontal: 4 }
+        ? { fontFamily: fontFamily.medium, fontSize: 13 }
         : { fontFamily: fontFamily.medium },
   /** Added to the bar's height, over and above the bottom inset. */
-  extraHeight: SCRIPT === 'arabic' ? 22 : SCRIPT === 'tibetan' ? 22 : 0,
+  extraHeight: SCRIPT === 'arabic' ? 30 : SCRIPT === 'tibetan' ? 26 : 0,
 } as const;
 
 export const type = {

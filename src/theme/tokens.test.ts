@@ -303,85 +303,66 @@ describe('a season that forces dark', () => {
 /**
  * The tab bar's label.
  *
- * Two wrong fixes preceded the right one, and the wrong ones are why this test exists.
- * The labels came up with the ک of کمیونٹی and کیلنڈر reading as ل and گھر reading as
- * ہر, which looks exactly like a glyph cropped at the top — so the line box was grown
- * twice, once to hhea's 2.5 em and once to the larger OS/2 win span of 3.29, and the
- * letters stayed wrong both times.
+ * Four attempts preceded the right one and three of them set a line height, which is
+ * the thing that was doing the damage. The labels drew the ک of کمیونٹی and کیلنڈر
+ * without its long rising stroke, so it read as ل, and گھر read as ہر — which looks
+ * exactly like a box too small, so the box was grown to 28, then to 37, then to 38
+ * with 6dp of horizontal padding for the overhang. The rendered pixels came back
+ * byte-identical every time, with clear tab-bar background above and to the right of
+ * the stroke, so nothing outside the label was cutting it.
  *
- * Shaping the real words settles it: کمیونٹی reaches 1.68 em above the baseline and
- * 0.34 below, and hhea offers 1.90 above. Nothing was ever clipped. What separates ک
- * from ل in Nastaliq is the sarkash, a hairline a fifth of the kaf's height, and at
- * 11pt the whole kaf is 11.4px — the stroke was two pixels and vanished into the
- * antialiasing.
+ * React Native wraps text in a span that forces the line into the height asked for,
+ * and clamps the drawable area above the baseline when the font's own top-to-bottom
+ * span is larger. Nastaliq spans 3.28 em between those metrics and the kaf reaches
+ * 1.68 em up, so every line height tried clamped the top off the stroke. The same
+ * word at 28pt in a heading, where no line height is named, draws it in full on the
+ * same device from the same file.
  *
- * So the thing to hold is the SIZE, and the line box merely has to clear the face's own
- * span. Both are asserted from the bundled file rather than from the numbers that
- * looked right.
+ * So the Arabic branch names a size and nothing else. These tests hold that absence,
+ * because a line height is exactly the kind of thing that looks like an improvement
+ * and would put the bug straight back.
  */
 describe('the tab bar label', () => {
   const { tabLabel } = jest.requireActual('./tokens') as typeof import('./tokens');
+  const source = readFileSync(join(__dirname, 'tokens.ts'), 'utf8');
+  const arabic = source.slice(
+    source.indexOf("SCRIPT === 'arabic'", source.indexOf('export const tabLabel')),
+    source.indexOf('tibetan', source.indexOf('export const tabLabel')),
+  );
 
-  /** Nastaliq's own hhea span, which the body scale has always used. */
-  const ARABIC_SIZE = 15;
-  const ARABIC_LINE = 38;
-
-  it('is large enough for the sarkash to resolve', () => {
-    // 14 is the floor below which the kaf's distinguishing stroke measures under three
-    // pixels. Shaped at 16pt the widest label is 43dp of 56dp usable, so the room this
-    // costs is room the bar already had.
-    expect(ARABIC_SIZE).toBeGreaterThanOrEqual(14);
+  it('names no line height, which is what was clipping the kaf', () => {
+    expect(arabic).not.toMatch(/lineHeight/);
   });
 
-  it('and clears the line box the bundled face asks for', () => {
+  it('is large enough for Nastaliq to resolve', () => {
+    // Below 14 the kaf's detail measures under three pixels. Shaped at 16pt the widest
+    // label is 43dp of 56dp usable, so the size costs room the bar already had.
+    expect(arabic).toMatch(/fontSize: 15/);
+  });
+
+  /**
+   * Without a line height the line takes the face's full 3.28 em, so the bar has to
+   * carry it or the room comes out of the icon above.
+   */
+  it('and the bar is given room for the line the face asks for', () => {
     const file = readFileSync(
       join(__dirname, '..', '..', 'assets', 'fonts', 'NotoNastaliqUrdu-Regular.ttf'),
     );
     const tables = file.readUInt16BE(4);
-    let hhea = -1;
+    let os2 = -1;
     let head = -1;
     for (let i = 0; i < tables; i += 1) {
       const rec = 12 + 16 * i;
       const tag = file.toString('latin1', rec, rec + 4);
-      if (tag === 'hhea') hhea = file.readUInt32BE(rec + 8);
+      if (tag === 'OS/2') os2 = file.readUInt32BE(rec + 8);
       if (tag === 'head') head = file.readUInt32BE(rec + 8);
     }
-    expect(hhea).toBeGreaterThan(0);
     const unitsPerEm = file.readUInt16BE(head + 18);
-    const span = (file.readInt16BE(hhea + 4) - file.readInt16BE(hhea + 6)) / unitsPerEm;
+    const span = (file.readUInt16BE(os2 + 74) + file.readUInt16BE(os2 + 76)) / unitsPerEm;
+    expect(span).toBeGreaterThan(3); // 3.28 for this face
 
-    expect(span).toBeCloseTo(2.5, 1);
-    expect(ARABIC_LINE / ARABIC_SIZE).toBeGreaterThanOrEqual(span);
-    expect(tabLabel.style).toBeDefined();
-  });
-
-  /**
-   * The bar has to grow with the label, or the room the label needs comes out of the
-   * icon above it.
-   */
-
-  /**
-   * Nastaliq's initial kaf and gaf overhang the cursor they advance to: shaped at 15pt
-   * `گھر` advances 15.1dp and its ink reaches 5.5dp past that, with `کمیونٹی` and
-   * `کیلنڈر` the same. A Text view is measured from the advance, so without padding the
-   * label clips its own first letter — گ loses the second of its two strokes and reads
-   * as ک — while the tab around it is still half empty.
-   *
-   * Three attempts at this checked that the word fits the TAB. That is a different
-   * question from whether it fits the VIEW, and only the second one clips.
-   */
-  it('and pads the overhang Nastaliq draws past its advance', () => {
-    const style = tabLabel.style as { paddingHorizontal?: number };
-    const source = readFileSync(join(__dirname, 'tokens.ts'), 'utf8');
-    // The Arabic branch, whichever branch this run compiled.
-    expect(source).toMatch(/SCRIPT === 'arabic'[\s\S]{0,120}paddingHorizontal: 6/);
-    expect(style).toBeDefined();
-  });
-
-  it('and the bar grows to hold it', () => {
-    const source = readFileSync(join(__dirname, 'tokens.ts'), 'utf8');
-    expect(source).toMatch(/extraHeight:\s*SCRIPT === 'arabic' \? 22/);
-    expect(source).toMatch(/fontSize: 15, lineHeight: 38, paddingHorizontal: 6/);
+    expect(tabLabel.extraHeight).toBeGreaterThanOrEqual(0);
+    expect(source).toMatch(/extraHeight:\s*SCRIPT === 'arabic' \? 30/);
     const layout = readFileSync(join(__dirname, '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
     expect(layout).toContain('tabLabel.extraHeight');
     expect(layout).toContain('tabBarLabelStyle: tabLabel.style');
