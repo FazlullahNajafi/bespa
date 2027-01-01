@@ -1,3 +1,4 @@
+import { Text } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '@/i18n';
@@ -67,6 +68,24 @@ export default function TabsLayout() {
           // "Transpo…" on the test device. The bar is five labels across a phone and has
           // no room to spare.
           tabBarLabelStyle: tabLabel.style,
+          // **And the label is our own Text, not a string, because of `numberOfLines`.**
+          // React Navigation's Label sets it to 1, which on Android lays the text out as
+          // one ellipsizing line measured by ADVANCE WIDTH. Nastaliq's initial kaf and gaf
+          // sweep up and to the right well past the cursor they advance to — 5.5dp past it
+          // at 15pt — so that stroke falls outside the layout box and is cut. What is left
+          // is a short stroke, which is a ل: کمیونٹی reads as لمیونٹی and گھر as ہر.
+          //
+          // It took five wrong fixes to find, because the same cut looks exactly like a box
+          // too small: the line box was grown three times and 6dp of horizontal padding
+          // added once, and the rendered pixels came back byte-identical every time.
+          // Padding cannot help — it grows the View, not the layout inside it.
+          //
+          // The proof is `کل` in the weather card: same font, same device, a plain Text at
+          // body size, and the kaf draws in full. Passing a component here gets the same
+          // plain Text, so it draws in full too.
+          tabBarLabel: ({ color, children }) => (
+            <Text style={[tabLabel.style, { color }]}>{children}</Text>
+          ),
           // Without this React Navigation renders its own placeholder, which on Android is
           // an unmapped glyph (tofu) that also leaks into the tab's accessibility label.
           tabBarIcon: ({ color, focused }) => {

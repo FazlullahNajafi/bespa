@@ -367,4 +367,20 @@ describe('the tab bar label', () => {
     expect(layout).toContain('tabLabel.extraHeight');
     expect(layout).toContain('tabBarLabelStyle: tabLabel.style');
   });
+
+  /**
+   * React Navigation's own Label sets `numberOfLines: 1`, which on Android lays the
+   * text out as one ellipsizing line measured by advance width. Nastaliq's initial kaf
+   * and gaf overhang that by 5.5dp at 15pt, so the stroke falls outside the layout box
+   * and is cut, leaving a short stroke that reads as ل.
+   *
+   * Passing a component instead of a string is what escapes it. `کل` in the weather
+   * card — same font, same device, a plain Text — draws the kaf in full, which is the
+   * comparison that found this after five wrong fixes.
+   */
+  it('and renders the label itself, to escape numberOfLines', () => {
+    const layout = readFileSync(join(__dirname, '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
+    expect(layout).toMatch(/tabBarLabel:\s*\(\{ color, children \}\)/);
+    expect(layout).toMatch(/<Text style=\{\[tabLabel\.style/);
+  });
 });
